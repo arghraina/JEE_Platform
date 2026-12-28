@@ -16,7 +16,7 @@ app.use(express.json());
 // Connect on the first request and reuse the connection afterwards
 let dbPromise;
 const connectDB = () => {
-  dbPromise ??= mongoose.connect(MONGO_URI).catch((err) => {
+  dbPromise ??= mongoose.connect(MONGO_URI, { dbName: "Mocks" }).catch((err) => {
     dbPromise = undefined;
     throw err;
   });
