@@ -6,7 +6,7 @@ import Footer from '../components/Footer';
 import { getMockQuestions } from '../services/mockService';
 
 const SUBJECTS = ['Math', 'Physics', 'Chemistry'];
-const DURATION_MINUTES = 1;
+const DURATION_MINUTES = 180;
 
 // Detect numerical questions
 const isNumericalQuestion = (q) => {
