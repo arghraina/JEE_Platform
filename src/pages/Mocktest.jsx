@@ -8,15 +8,82 @@ import { getMockQuestions } from '../services/mockService';
 const SUBJECTS = ['Math', 'Physics', 'Chemistry'];
 const DURATION_MINUTES = 1;
 
+// Detect numerical questions
+const isNumericalQuestion = (q) => {
+  const type = String(
+    q.questionType || q.type || q.answerType || ''
+  ).toLowerCase();
+
+  return (
+    ['numerical', 'numeric', 'integer'].includes(type) ||
+    !Array.isArray(q.options) ||
+    q.options.length === 0
+  );
+};
+
+// Normalize numerical answers
+const normalizeAnswer = (value) => {
+  if (
+    value === null ||
+    value === undefined ||
+    String(value).trim() === ''
+  ) {
+    return null;
+  }
+
+  const number = Number(String(value).trim());
+
+  if (!Number.isFinite(number)) {
+    return null;
+  }
+
+  return Math.round((number + Number.EPSILON) * 100) / 100;
+};
+
+// Check candidate answer
+const isAnswerCorrect = (q, selected) => {
+  if (selected === undefined || selected === null || String(selected).trim() === '') {
+    return false;
+  }
+
+  if (isNumericalQuestion(q)) {
+    const studentAnswer = normalizeAnswer(selected);
+    const correctAnswer = normalizeAnswer(q.correctAnswer);
+
+    return (
+      studentAnswer !== null &&
+      correctAnswer !== null &&
+      studentAnswer === correctAnswer
+    );
+  }
+
+  return String(selected) === String(q.correctAnswer);
+};
+
+// Check whether a question has been answered
+const isAnswered = (q, answers) => {
+  const answer = answers[q._id];
+
+  return (
+    answer !== undefined &&
+    answer !== null &&
+    String(answer).trim() !== ''
+  );
+};
+
+// Question palette status
 const getStatus = (q, answers, marked) => {
-  if (marked[q._id] && answers[q._id] !== undefined)
+  if (marked[q._id] && isAnswered(q, answers)) {
     return 'status-marked-answered';
+  }
 
-  if (marked[q._id])
+  if (marked[q._id]) {
     return 'status-marked';
+  }
 
-  if (answers[q._id] !== undefined)
+  if (isAnswered(q, answers)) {
     return 'status-answered';
+  }
 
   return 'status-not-visited';
 };
@@ -33,7 +100,7 @@ const MockTest = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Refs ensure that the timer always uses the latest answers.
+  // Keep latest values accessible to the timer
   const questionsRef = useRef(questions);
   const answersRef = useRef(answers);
   const markedRef = useRef(markedReview);
@@ -45,7 +112,7 @@ const MockTest = () => {
   const finishedRef = useRef(false);
   const navigationDoneRef = useRef(false);
 
-  // Fetch questions.
+  // Fetch questions
   useEffect(() => {
     let isMounted = true;
 
@@ -79,7 +146,7 @@ const MockTest = () => {
     };
   }, [id]);
 
-  // Calculate and save the final result.
+  // Calculate and save final result
   const createResult = () => {
     const currentQuestions = questionsRef.current;
     const currentAnswers = answersRef.current;
@@ -89,10 +156,10 @@ const MockTest = () => {
     let correct = 0;
 
     currentQuestions.forEach((q) => {
-      if (currentAnswers[q._id] !== undefined) {
+      if (isAnswered(q, currentAnswers)) {
         attempted++;
 
-        if (currentAnswers[q._id] === q.correctAnswer) {
+        if (isAnswerCorrect(q, currentAnswers[q._id])) {
           correct++;
         }
       }
@@ -104,7 +171,8 @@ const MockTest = () => {
 
     SUBJECTS.forEach((sub) => {
       const subQuestions = currentQuestions.filter(
-        (q) => q.subject &&
+        (q) =>
+          q.subject &&
           q.subject.toLowerCase() === sub.toLowerCase()
       );
 
@@ -113,10 +181,10 @@ const MockTest = () => {
       let subIncorrect = 0;
 
       subQuestions.forEach((q) => {
-        if (currentAnswers[q._id] !== undefined) {
+        if (isAnswered(q, currentAnswers)) {
           subAttempted++;
 
-          if (currentAnswers[q._id] === q.correctAnswer) {
+          if (isAnswerCorrect(q, currentAnswers[q._id])) {
             subCorrect++;
           } else {
             subIncorrect++;
@@ -141,21 +209,29 @@ const MockTest = () => {
       marked,
       score: correct * 4,
       subjectStats,
+
       review: currentQuestions.map((q) => ({
         id: q._id,
         subject: q.subject,
         question: q.question,
-        options: q.options,
+        options: q.options || [],
         correctAnswer: q.correctAnswer,
         solution: q.solution,
+        image: q.image,
+
+        type: q.type,
+        questionType: q.questionType,
+        answerType: q.answerType,
+
         selected: currentAnswers[q._id] ?? null,
         marked: Boolean(currentMarked[q._id]),
       })),
+
       completedAt: new Date().toISOString(),
     };
   };
 
-  // Navigate to results only once.
+  // Navigate to results only once
   const finalizeTest = () => {
     if (navigationDoneRef.current) return;
 
@@ -164,32 +240,34 @@ const MockTest = () => {
 
     const result = createResult();
 
-    // Preserve the latest result for page refresh.
-    sessionStorage.setItem('jeeLatestResult', JSON.stringify(result));
+    sessionStorage.setItem(
+      'jeeLatestResult',
+      JSON.stringify(result)
+    );
 
-    // Leave no test entry ahead of the result, so Forward stays disabled.
-    const goToResult = () => navigate('/result', { state: result });
+    const goToResult = () => {
+      navigate('/result', { state: result });
+    };
 
     if ((window.history.state?.idx ?? 0) > 0) {
-      // Step back to Home, then push Result. The push erases forward history.
-      window.addEventListener('popstate', goToResult, { once: true });
+      window.addEventListener('popstate', goToResult, {
+        once: true
+      });
+
       window.history.back();
     } else {
-      // Test was opened directly by URL: put Home underneath the result.
       navigate('/', { replace: true });
       goToResult();
     }
   };
 
-  // Browser Back protection while the test is active.
+  // Browser Back protection
   useEffect(() => {
     if (loading || error || questions.length === 0) return;
 
     finishedRef.current = false;
     navigationDoneRef.current = false;
 
-    // Add a duplicate history entry as a back-navigation guard.
-    // This check also avoids adding it twice in React StrictMode.
     if (window.history.state?.jeeTestGuard !== id) {
       window.history.pushState(
         {
@@ -202,8 +280,6 @@ const MockTest = () => {
     }
 
     const handlePopState = () => {
-      // If the user submitted the test or the timer ended,
-      // this is the intentional history.back() call.
       if (finishedRef.current) {
         finalizeTest();
         return;
@@ -216,7 +292,6 @@ const MockTest = () => {
       if (shouldEndTest) {
         finalizeTest();
       } else {
-        // User cancelled: restore the guard entry.
         window.history.pushState(
           {
             ...(window.history.state || {}),
@@ -235,14 +310,12 @@ const MockTest = () => {
     };
   }, [id, loading, error, questions.length]);
 
-  // Submit button and timer both use this function.
+  // Submit button and timer
   const handleOnSubmit = () => {
     if (finishedRef.current || navigationDoneRef.current) return;
 
     finishedRef.current = true;
 
-    // Remove the extra guard entry first.
-    // The popstate handler will then open the results.
     if (window.history.state?.jeeTestGuard === id) {
       window.history.back();
     } else {
@@ -250,6 +323,7 @@ const MockTest = () => {
     }
   };
 
+  // Save MCQ or numerical answer
   const handleAnswer = (qid, value) => {
     setAnswers((prev) => ({
       ...prev,
@@ -257,6 +331,7 @@ const MockTest = () => {
     }));
   };
 
+  // Mark for review
   const toggleMarkReview = (qid) => {
     setMarkedReview((prev) => ({
       ...prev,
@@ -265,7 +340,8 @@ const MockTest = () => {
   };
 
   const filteredQuestions = questions.filter(
-    (q) => q.subject &&
+    (q) =>
+      q.subject &&
       q.subject.toLowerCase() === subject.toLowerCase()
   );
 
@@ -290,6 +366,7 @@ const MockTest = () => {
         <div className="error-card">
           <h3>Something went wrong</h3>
           <p>{error}</p>
+
           <button
             className="btn btn-primary"
             onClick={() => window.location.reload()}
@@ -306,7 +383,11 @@ const MockTest = () => {
       <div className="loading-screen">
         <div className="error-card">
           <h3>No questions available</h3>
-          <p>There are no questions available for this mock test.</p>
+
+          <p>
+            There are no questions available for this mock test.
+          </p>
+
           <button
             className="btn btn-primary"
             onClick={() => navigate('/')}
@@ -321,176 +402,291 @@ const MockTest = () => {
   return (
     <>
       <div className="test-screen">
-      <Navbar />
 
-      <main className="test-page">
-        <div className="test-header">
-          <div>
-            <h2>Mock Test {id}</h2>
-            <p>{Object.keys(answers).length} of {questions.length} answered</p>
-          </div>
+        <Navbar />
 
-          <Timer
-            duration={DURATION_MINUTES}
-            onEnd={handleOnSubmit}
-          />
-        </div>
+        <main className="test-page">
 
-        <div className="test-layout">
-          <section className="question-section">
-            <div className="test-toolbar">
-              <div className="subject-tabs">
-                {SUBJECTS.map((subj) => (
-                  <button
-                    key={subj}
-                    type="button"
-                    aria-pressed={subject === subj}
-                    onClick={() => {
-                      setSubject(subj);
-                      setCurrentIndex(0);
-                    }}
-                  >
-                    {subj}
-                  </button>
-                ))}
-              </div>
+          <div className="test-header">
 
-              <div className="question-count">
-                Question {filteredQuestions.length ? currentIndex + 1 : 0} of {filteredQuestions.length}
-              </div>
+            <div>
+              <h2>Mock Test {id}</h2>
+
+              <p>
+                {questions.filter((q) => isAnswered(q, answers)).length}
+                {' '}of {questions.length} answered
+              </p>
             </div>
 
-            {currentQuestion ? (
-              <div className="question-card">
-                <h4>{currentQuestion.question}</h4>
+            <Timer
+              duration={DURATION_MINUTES}
+              onEnd={handleOnSubmit}
+            />
 
-                <div className="options-list">
-                  {currentQuestion.options.map((opt, idx) => (
-                    <label
-                      key={idx}
-                      className={`option-item ${
-                        answers[currentQuestion._id] === opt
-                          ? 'option-selected'
-                          : ''
-                      }`}
+          </div>
+
+          <div className="test-layout">
+
+            <section className="question-section">
+
+              <div className="test-toolbar">
+
+                <div className="subject-tabs">
+
+                  {SUBJECTS.map((subj) => (
+                    <button
+                      key={subj}
+                      type="button"
+                      aria-pressed={subject === subj}
+                      onClick={() => {
+                        setSubject(subj);
+                        setCurrentIndex(0);
+                      }}
                     >
+                      {subj}
+                    </button>
+                  ))}
+
+                </div>
+
+                <div className="question-count">
+                  Question {filteredQuestions.length ? currentIndex + 1 : 0}
+                  {' '}of {filteredQuestions.length}
+                </div>
+
+              </div>
+
+              {currentQuestion ? (
+
+                <div className="question-card">
+
+                  <h4>{currentQuestion.question}</h4>
+
+                  {currentQuestion.image && (
+                    <img
+                      className="question-image"
+                      src={currentQuestion.image}
+                      alt="Question figure"
+                    />
+                  )}
+
+                  {/* Numerical question */}
+                  {isNumericalQuestion(currentQuestion) ? (
+
+                    <div className="numerical-answer-section">
+
+                      <label
+                        htmlFor={`numerical-${currentQuestion._id}`}
+                        className="numerical-label"
+                      >
+                        Enter your numerical answer:
+                      </label>
+
                       <input
-                        type="radio"
-                        name={`q-${currentQuestion._id}`}
-                        value={opt}
-                        checked={answers[currentQuestion._id] === opt}
-                        onChange={() =>
-                          handleAnswer(currentQuestion._id, opt)
+                        id={`numerical-${currentQuestion._id}`}
+                        type="text"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        placeholder="Enter your answer"
+                        className="numerical-input"
+                        value={answers[currentQuestion._id] ?? ''}
+                        onChange={(e) =>
+                          handleAnswer(
+                            currentQuestion._id,
+                            e.target.value
+                          )
                         }
                       />
 
-                      <span className="option-letter">
-                        {String.fromCharCode(65 + idx)}
-                      </span>
+                      <small className="numerical-hint">
+                        Enter your answer up to 2 decimal places.
+                      </small>
 
-                      <span>{opt}</span>
-                    </label>
-                  ))}
+                      {isAnswered(currentQuestion, answers) && (
+                        <button
+                          type="button"
+                          className="ui-btn clear-answer"
+                          onClick={() =>
+                            handleAnswer(currentQuestion._id, '')
+                          }
+                        >
+                          Clear Answer
+                        </button>
+                      )}
+
+                    </div>
+
+                  ) : (
+
+                    /* MCQ question */
+                    <div className="options-list">
+
+                      {(currentQuestion.options || []).map((opt, idx) => (
+
+                        <label
+                          key={idx}
+                          className={`option-item ${
+                            answers[currentQuestion._id] === opt
+                              ? 'option-selected'
+                              : ''
+                          }`}
+                        >
+
+                          <input
+                            type="radio"
+                            name={`q-${currentQuestion._id}`}
+                            value={opt}
+                            checked={
+                              answers[currentQuestion._id] === opt
+                            }
+                            onChange={() =>
+                              handleAnswer(
+                                currentQuestion._id,
+                                opt
+                              )
+                            }
+                          />
+
+                          <span className="option-letter">
+                            {String.fromCharCode(65 + idx)}
+                          </span>
+
+                          <span>{opt}</span>
+
+                        </label>
+
+                      ))}
+
+                    </div>
+
+                  )}
+
+                  <div className="question-actions">
+
+                    <button
+                      className={`ui-btn mark ${
+                        markedReview[currentQuestion._id] ? 'on' : ''
+                      }`}
+                      onClick={() =>
+                        toggleMarkReview(currentQuestion._id)
+                      }
+                    >
+                      {markedReview[currentQuestion._id]
+                        ? 'Unmark Review'
+                        : 'Mark for Review'}
+                    </button>
+
+                    <div className="navigation-buttons">
+
+                      <button
+                        className="ui-btn"
+                        disabled={currentIndex === 0}
+                        onClick={() =>
+                          setCurrentIndex((prev) => prev - 1)
+                        }
+                      >
+                        Previous
+                      </button>
+
+                      <button
+                        className="ui-btn primary"
+                        disabled={
+                          currentIndex === filteredQuestions.length - 1
+                        }
+                        onClick={() =>
+                          setCurrentIndex((prev) => prev + 1)
+                        }
+                      >
+                        Next
+                      </button>
+
+                    </div>
+
+                  </div>
+
                 </div>
 
-                <div className="question-actions">
+              ) : (
+
+                <div className="question-card empty-question">
+                  <h4>No questions in this subject.</h4>
+                  <p>Choose another subject to continue.</p>
+                </div>
+
+              )}
+
+            </section>
+
+            {/* Question Palette */}
+            <aside className="palette-section">
+
+              <h5>Question Palette</h5>
+
+              <p className="palette-subtitle">
+                {subject}
+              </p>
+
+              <div className="question-palette">
+
+                {filteredQuestions.map((q, index) => (
+
                   <button
-                    className={`ui-btn mark ${
-                      markedReview[currentQuestion._id] ? 'on' : ''
+                    key={q._id}
+                    className={`palette-button ${
+                      getStatus(q, answers, markedReview)
+                    } ${
+                      currentIndex === index
+                        ? 'palette-active'
+                        : ''
                     }`}
-                    onClick={() =>
-                      toggleMarkReview(currentQuestion._id)
-                    }
+                    onClick={() => jumpToQuestion(index)}
                   >
-                    {markedReview[currentQuestion._id]
-                      ? 'Unmark Review'
-                      : 'Mark for Review'}
+                    {index + 1}
                   </button>
 
-                  <div className="navigation-buttons">
-                    <button
-                      className="ui-btn"
-                      disabled={currentIndex === 0}
-                      onClick={() =>
-                        setCurrentIndex((prev) => prev - 1)
-                      }
-                    >
-                      Previous
-                    </button>
+                ))}
 
-                    <button
-                      className="ui-btn primary"
-                      disabled={currentIndex === filteredQuestions.length - 1}
-                      onClick={() =>
-                        setCurrentIndex((prev) => prev + 1)
-                      }
-                    >
-                      Next
-                    </button>
-                  </div>
+              </div>
+
+              <div className="palette-legend">
+
+                <div>
+                  <span className="legend-dot status-answered" />
+                  Answered
                 </div>
-              </div>
-            ) : (
-              <div className="question-card empty-question">
-                <h4>No questions in this subject.</h4>
-                <p>Choose another subject to continue.</p>
-              </div>
-            )}
-          </section>
 
-          <aside className="palette-section">
-            <h5>Question Palette</h5>
-            <p className="palette-subtitle">{subject}</p>
+                <div>
+                  <span className="legend-dot status-not-visited" />
+                  Not Answered
+                </div>
 
-            <div className="question-palette">
-              {filteredQuestions.map((q, index) => (
-                <button
-                  key={q._id}
-                  className={`palette-button ${
-                    getStatus(q, answers, markedReview)
-                  } ${
-                    currentIndex === index ? 'palette-active' : ''
-                  }`}
-                  onClick={() => jumpToQuestion(index)}
-                >
-                  {index + 1}
-                </button>
-              ))}
-            </div>
+                <div>
+                  <span className="legend-dot status-marked" />
+                  Marked for Review
+                </div>
 
-            <div className="palette-legend">
-              <div>
-                <span className="legend-dot status-answered" />
-                Answered
+                <div>
+                  <span className="legend-dot status-marked-answered" />
+                  Answered & Marked
+                </div>
+
               </div>
 
-              <div>
-                <span className="legend-dot status-not-visited" />
-                Not Answered
-              </div>
+              <button
+                className="ui-btn submit"
+                onClick={handleOnSubmit}
+              >
+                Submit Test
+              </button>
 
-              <div>
-                <span className="legend-dot status-marked" />
-                Marked for Review
-              </div>
+            </aside>
 
-              <div>
-                <span className="legend-dot status-marked-answered" />
-                Answered & Marked
-              </div>
-            </div>
+          </div>
 
-            <button
-              className="ui-btn submit"
-              onClick={handleOnSubmit}
-            >
-              Submit Test
-            </button>
-          </aside>
-        </div>
-      </main>
+        </main>
 
-      <Footer />
+        <Footer />
+
       </div>
     </>
   );

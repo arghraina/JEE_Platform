@@ -1,0 +1,337 @@
+/* Main AI response container */
+
+.ai-markdown {
+  margin-top: 22px;
+  color: var(--text);
+  font-size: 0.96rem;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+
+/* Paragraphs */
+
+.ai-markdown p {
+  margin: 12px 0;
+  color: #e1e7f2;
+  line-height: 1.85;
+}
+
+/* Headings */
+
+.ai-markdown h1,
+.ai-markdown h2,
+.ai-markdown h3,
+.ai-markdown h4 {
+  color: #ffffff;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.ai-markdown h1 {
+  font-size: 1.45rem;
+  margin: 28px 0 16px;
+}
+
+.ai-markdown h2 {
+  font-size: 1.25rem;
+  margin: 26px 0 14px;
+}
+
+.ai-markdown h3 {
+  font-size: 1.08rem;
+  margin: 25px 0 12px;
+  padding-left: 12px;
+  border-left: 3px solid var(--accent-2);
+  color: #aebcff;
+}
+
+.ai-markdown h4 {
+  font-size: 1rem;
+  margin: 20px 0 10px;
+}
+
+/* Lists */
+
+.ai-markdown ul,
+.ai-markdown ol {
+  padding-left: 25px;
+  margin: 14px 0 18px;
+}
+
+.ai-markdown li {
+  color: #e1e7f2;
+  padding-left: 5px;
+  margin: 8px 0;
+  line-height: 1.8;
+}
+
+.ai-markdown li::marker {
+  color: var(--accent-2);
+  font-weight: 700;
+}
+
+/* Bold and italic text */
+
+.ai-markdown strong {
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.ai-markdown em {
+  color: #c6d0e6;
+}
+
+/* Mathematical equations */
+
+.ai-markdown .katex {
+  color: #ffffff;
+  font-size: 1.08em;
+}
+
+.ai-markdown .katex-display {
+  display: block;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 18px 12px;
+  margin: 20px 0;
+  background: rgba(82, 105, 217, 0.09);
+  border: 1px solid rgba(132, 152, 255, 0.16);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.ai-markdown .katex-display > .katex {
+  white-space: nowrap;
+}
+
+/* Inline mathematical expressions */
+
+.ai-markdown p .katex {
+  color: #c6d2ff;
+}
+
+/* Blockquotes */
+
+.ai-markdown blockquote {
+  margin: 18px 0;
+  padding: 12px 18px;
+  background: var(--raise);
+  border-left: 3px solid var(--accent-2);
+  border-radius: 0 10px 10px 0;
+}
+
+.ai-markdown blockquote p {
+  margin: 0;
+}
+
+/* Inline code */
+
+.ai-markdown code {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--raise);
+  color: #aebcff;
+  font-size: 0.9em;
+}
+
+/* Code blocks */
+
+.ai-markdown pre {
+  padding: 16px;
+  border-radius: 10px;
+  background: #0b1220;
+  overflow-x: auto;
+}
+
+.ai-markdown pre code {
+  padding: 0;
+  background: transparent;
+}
+
+/* Tables */
+
+.ai-markdown table {
+  width: 100%;
+  margin: 18px 0;
+  border-collapse: collapse;
+  overflow: hidden;
+}
+
+.ai-markdown th,
+.ai-markdown td {
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.ai-markdown th {
+  background: var(--raise);
+  color: #ffffff;
+}
+
+.ai-markdown td {
+  color: #e1e7f2;
+}
+
+/* Horizontal divider */
+
+.ai-markdown hr {
+  margin: 24px 0;
+  border-color: var(--line);
+}
+
+/* AI disclaimer */
+
+.ai-disclaimer {
+  display: block;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+
+/* AI section heading */
+
+.ai-box-title {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+/* Stored solution */
+
+.stored-solution {
+  margin-bottom: 16px;
+  padding: 18px;
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.stored-solution h4 {
+  margin: 0 0 12px;
+  color: #aebcff;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.stored-solution .review-text {
+  margin: 0;
+  line-height: 1.8;
+}
+
+/* Show / Hide Solution button */
+
+.solution-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+
+  width: 100%;
+  margin-top: 20px;
+  padding: 13px 18px;
+
+  border: 1px solid rgba(132, 152, 255, 0.35);
+  border-radius: 11px;
+
+  background: rgba(82, 105, 217, 0.12);
+  color: #b8c5ff;
+
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.solution-toggle:hover {
+  background: rgba(82, 105, 217, 0.22);
+  border-color: var(--accent-2);
+}
+
+.solution-toggle:active {
+  transform: scale(0.99);
+}
+
+.solution-toggle:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 3px;
+}
+
+.solution-toggle-icon {
+  font-size: 1.1rem;
+  transition: transform 0.2s ease;
+}
+
+.solution-open {
+  background: rgba(82, 105, 217, 0.2);
+  border-color: var(--accent-2);
+}
+
+/* Collapsible solution content */
+
+.solution-content {
+  margin-top: 16px;
+  animation: solutionReveal 0.25s ease;
+}
+
+@keyframes solutionReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Mobile responsiveness */
+
+@media (max-width: 600px) {
+
+  .ai-markdown {
+    font-size: 0.9rem;
+    line-height: 1.75;
+  }
+
+  .ai-markdown h3 {
+    font-size: 1rem;
+  }
+
+  .ai-markdown .katex {
+    font-size: 0.98em;
+  }
+
+  .ai-markdown .katex-display {
+    padding: 14px 8px;
+    margin: 16px 0;
+  }
+
+  .ai-markdown ul,
+  .ai-markdown ol {
+    padding-left: 21px;
+  }
+
+  .ai-markdown th,
+  .ai-markdown td {
+    padding: 8px;
+    font-size: 0.85rem;
+  }
+
+  .solution-toggle {
+    padding: 12px;
+    font-size: 0.88rem;
+  }
+
+}
