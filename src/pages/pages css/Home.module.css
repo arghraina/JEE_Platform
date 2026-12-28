@@ -1,7 +1,215 @@
-.para1{
-    font-family: cursive;
-    color: rgb(106, 163, 186) !important;
+.homePage {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #101827;
+  color: white;
 }
-.container{
-    color: rgb(238, 152, 154) !important;
+
+.topBar {
+  height: 75px;
+  padding: 0 8%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.brandIcon {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #5269d9;
+  color: white;
+  font-size: 1.2rem;
+}
+
+.brandTag {
+  color: #a5aec1;
+  font-size: 0.85rem;
+}
+
+.hero {
+  flex: 1;
+  padding: 75px 20px 85px;
+  display: flex;
+  justify-content: center;
+}
+
+.heroContent {
+  width: 100%;
+  max-width: 1050px;
+}
+
+.heroBadge {
+  display: inline-block;
+  color: #9cafff;
+  background: rgba(82, 105, 217, 0.15);
+  border: 1px solid rgba(130, 150, 255, 0.2);
+  border-radius: 30px;
+  padding: 9px 16px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.heroContent > h1 {
+  font-size: clamp(2.7rem, 6vw, 4.5rem);
+  line-height: 1.13;
+  font-weight: 800;
+  letter-spacing: -2px;
+  margin: 28px 0 20px;
+  color: white;
+}
+
+.heroContent > h1 span {
+  color: #8498ff;
+}
+
+.heroDescription {
+  max-width: 600px;
+  color: #a5aec1;
+  font-size: 1.05rem;
+  line-height: 1.8;
+  margin-bottom: 55px;
+}
+
+.sectionHeading {
+  margin-bottom: 22px;
+}
+
+.sectionHeading h2 {
+  font-size: 1.45rem;
+  font-weight: 800;
+  margin-bottom: 7px;
+}
+
+.sectionHeading p {
+  color: #929db2;
+  font-size: 0.9rem;
+}
+
+.testGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.testCard {
+  padding: 27px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #1a2638;
+  border-radius: 16px;
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.testCard:hover {
+  transform: translateY(-6px);
+  border-color: #6479e9;
+}
+
+.testNumber {
+  color: #8498ff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin-bottom: 25px;
+}
+
+.testCard h3 {
+  font-size: 1.2rem;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+
+.testCard p {
+  min-height: 65px;
+  color: #a5aec1;
+  font-size: 0.87rem;
+  line-height: 1.7;
+}
+
+.testButton {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 25px;
+  padding: 12px 15px;
+  border-radius: 9px;
+  color: white;
+  font-size: 0.9rem;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.testButton:hover {
+  color: white;
+  filter: brightness(1.12);
+}
+
+.testButton span {
+  font-size: 1.2rem;
+}
+
+.primary {
+  background: #5269d9;
+}
+
+.success {
+  background: #16895c;
+}
+
+.warning {
+  background: #c28a28;
+}
+
+.footer {
+  text-align: center;
+  padding: 22px;
+  color: #8995aa;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 800px) {
+  .testGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .testCard p {
+    min-height: auto;
+  }
+
+  .hero {
+    padding-top: 55px;
+  }
+
+  .topBar {
+    padding: 0 5%;
+  }
+}
+
+@media (max-width: 450px) {
+  .brandTag {
+    font-size: 0.7rem;
+  }
+
+  .heroContent > h1 {
+    letter-spacing: -1px;
+  }
+
+  .heroDescription {
+    font-size: 0.95rem;
+  }
 }

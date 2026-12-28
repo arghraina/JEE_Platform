@@ -1,11 +1,10 @@
 import React from 'react';
 
-const Navbar = () => {
-  return (
-    <nav className="navbar navbar-expand-lg navbar-dark bg-dark px-4">
-      <span className="navbar-brand">JEE Test Platform</span>
-    </nav>
-  );
-};
+const Navbar = () => (
+  <header className="app-bar">
+    <span className="app-brand"><b>J</b> JEE Test Platform</span>
+    <span className="app-tag">NSS IIT Roorkee</span>
+  </header>
+);
 
 export default Navbar;

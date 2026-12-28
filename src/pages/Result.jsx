@@ -1,86 +1,194 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
+import QuestionReview from '../components/QuestionReview';
+
+const Bar = ({ correct, incorrect, total }) => (
+  <div
+    className="split-bar"
+    role="img"
+    aria-label={`${correct} correct, ${incorrect} incorrect, out of ${total}`}
+  >
+    <i className="ok" style={{ width: `${total ? (correct / total) * 100 : 0}%` }} />
+    <i className="bad" style={{ width: `${total ? (incorrect / total) * 100 : 0}%` }} />
+  </div>
+);
+
 const Result = () => {
-  const { state } = useLocation();
+  const location = useLocation();
   const navigate = useNavigate();
+
+  let savedResult = null;
+
+  try {
+    savedResult = JSON.parse(
+      sessionStorage.getItem('jeeLatestResult')
+    );
+  } catch (error) {
+    console.error('Unable to retrieve saved result:', error);
+  }
+
+  const state = location.state || savedResult;
 
   if (!state || !state.total) {
     return (
-      <div className="container text-center mt-5">
-        <h3>No result data found.</h3>
-        <p>Try attempting a mock test first.</p>
-        <button className="btn btn-primary mt-3" onClick={() => navigate('/')}>Go to Home</button>
+      <div className="result-empty">
+        <div className="result-empty-card">
+          <h2>No Result Found</h2>
+          <p>Try attempting a mock test first.</p>
+
+          <button
+            className="ui-btn primary"
+            onClick={() => navigate('/', { replace: true })}
+          >
+            Go to Home
+          </button>
+        </div>
       </div>
     );
   }
 
-  const { total, attempted, marked, correct = 0, subjectStats = {} } = state;
+  const {
+    total,
+    attempted,
+    marked,
+    correct = 0,
+    score,
+    subjectStats = {},
+    mockId,
+  } = state;
+
   const notAttempted = total - attempted;
+  const incorrect = attempted - correct;
 
-  // Debug print
-  console.log("Received result state:", state);
-
-  const percentage = total > 0 ? Math.round((correct / total) * 100) : 0;
+  const percentage = total > 0
+    ? Math.round((correct / total) * 100)
+    : 0;
 
   return (
-    <div className="container mt-4">
-      <h2 className="text-center mb-4">Mock Test Result Analysis</h2>
+    <main className="result-page">
+      <div className="result-container">
+        <div className="result-heading">
+          <h1>Your Performance Report</h1>
+          <p>Mock Test {mockId || ''}: here's how you performed.</p>
+        </div>
 
-      <div className="row text-center mb-4">
-        <div className="col-md-3">
-          <h5>Total Questions</h5>
-          <p>{total}</p>
-        </div>
-        <div className="col-md-3">
-          <h5>Attempted</h5>
-          <p>{attempted}</p>
-        </div>
-        <div className="col-md-3">
-          <h5>Marked for Review</h5>
-          <p>{marked}</p>
-        </div>
-        <div className="col-md-3">
-          <h5>Not Attempted</h5>
-          <p>{notAttempted}</p>
-        </div>
-      </div>
-
-      <div className="text-center mb-4">
-        <h4>Score: {percentage || 0}%</h4>
-        <div className="progress" style={{ height: '30px' }}>
+        <section className="score-card">
           <div
-            className="progress-bar"
-            role="progressbar"
-            style={{ width: `${percentage}%` }}
-            aria-valuenow={percentage}
-            aria-valuemin="0"
-            aria-valuemax="100"
-          >
-            {percentage}%
-          </div>
-        </div>
-        <p className="mt-3"><b>Marks:</b> {correct * 4} / {total * 4}</p>
-      </div>
-
-      <hr />
-      {Object.keys(subjectStats).length > 0 && (
-        <>
-          <h4 className="text-center mt-4 mb-3">Subject-wise Analysis</h4>
-          {Object.keys(subjectStats).map((subject) => (
-            <div key={subject} className="mb-3 border rounded p-3">
-              <h5>{subject.toUpperCase()}</h5>
-              <div className="row text-center">
-                <div className="col-sm-3">Attempted: {subjectStats[subject].attempted}</div>
-                <div className="col-sm-3 text-success">Correct: {subjectStats[subject].correct}</div>
-                <div className="col-sm-3 text-danger">Incorrect: {subjectStats[subject].incorrect}</div>
-                <div className="col-sm-3">Unattempted: {subjectStats[subject].notAttempted}</div>
-              </div>
+  className="score-circle"
+  style={{ '--score': `${percentage}%` }}
+>
+            <div>
+              <strong>{percentage}%</strong>
+              <span>Score</span>
             </div>
-          ))}
-        </>
-      )}
-    </div>
+          </div>
+
+          <div className="score-details">
+            <h3>{correct === total ? 'Excellent Work!' : 'Test Completed!'}</h3>
+            <p>Your test has been successfully submitted.</p>
+
+            <div className="marks-display">
+              <strong>{score ?? correct * 4}</strong>
+              <span> / {total * 4} Marks</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="stats-grid">
+          <div className="stat-card">
+            <span className="stat-label">Total Questions</span>
+            <strong>{total}</strong>
+          </div>
+
+          <div className="stat-card">
+            <span className="stat-label">Attempted</span>
+            <strong>{attempted}</strong>
+          </div>
+
+          <div className="stat-card stat-correct">
+            <span className="stat-label">Correct</span>
+            <strong>{correct}</strong>
+          </div>
+
+          <div className="stat-card stat-incorrect">
+            <span className="stat-label">Incorrect</span>
+            <strong>{incorrect}</strong>
+          </div>
+
+          <div className="stat-card">
+            <span className="stat-label">Not Attempted</span>
+            <strong>{notAttempted}</strong>
+          </div>
+
+          <div className="stat-card">
+            <span className="stat-label">Marked for Review</span>
+            <strong>{marked}</strong>
+          </div>
+        </section>
+
+        <section className="analysis-card">
+          <h3>Overall performance</h3>
+          <Bar correct={correct} incorrect={incorrect} total={total} />
+          <p className="bar-key">
+            <span className="ok">Correct {correct}</span>
+            <span className="bad">Incorrect {incorrect}</span>
+            <span>Not attempted {notAttempted}</span>
+          </p>
+        </section>
+
+        {Object.keys(subjectStats).length > 0 && (
+          <section className="subject-analysis">
+            <h3>Subject-wise Analysis</h3>
+
+            <div className="subject-grid">
+              {Object.entries(subjectStats).map(([subject, stats]) => (
+                <div className="subject-card" key={subject}>
+                  <h4>{subject}</h4>
+                  <Bar {...stats} />
+
+                  <div className="subject-stat-row">
+                    <span>Total Questions</span>
+                    <strong>{stats.total}</strong>
+                  </div>
+
+                  <div className="subject-stat-row">
+                    <span>Attempted</span>
+                    <strong>{stats.attempted}</strong>
+                  </div>
+
+                  <div className="subject-stat-row ok">
+                    <span>Correct</span>
+                    <strong>{stats.correct}</strong>
+                  </div>
+
+                  <div className="subject-stat-row bad">
+                    <span>Incorrect</span>
+                    <strong>{stats.incorrect}</strong>
+                  </div>
+
+                  <div className="subject-stat-row">
+                    <span>Not Attempted</span>
+                    <strong>{stats.notAttempted}</strong>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <QuestionReview review={state.review} />
+
+        <div className="result-actions">
+          <button
+            className="ui-btn primary"
+            onClick={() => navigate('/', { replace: true })}
+          >
+            Back to Home
+          </button>
+        </div>
+      </div>
+    </main>
   );
 };
 

@@ -1,0 +1,1837 @@
+Directory structure:
+└── JEE_Platform/
+    ├── README.md
+    ├── docker-compose.yml
+    ├── Dockerfile.backend
+    ├── Dockerfile.frontend
+    ├── eslint.config.js
+    ├── index.html
+    ├── package.json
+    ├── server.js
+    ├── vite.config.js
+    ├── .dockerignore
+    ├── .env.example
+    └── src/
+        ├── App.jsx
+        ├── index.css
+        ├── main.jsx
+        ├── components/
+        │   ├── Footer.jsx
+        │   ├── Navbar.jsx
+        │   ├── QuestionReview.jsx
+        │   └── Timer.jsx
+        ├── pages/
+        │   ├── Home.jsx
+        │   ├── Mocktest.jsx
+        │   ├── Result.jsx
+        │   └── pages css/
+        │       └── Home.module.css
+        ├── services/
+        │   ├── api.js
+        │   ├── auth.js
+        │   └── mockService.js
+        └── utils/
+            ├── constants.js
+            └── timeUtils.js
+
+================================================
+FILE: README.md
+================================================
+# React + Vite
+
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+
+Currently, two official plugins are available:
+
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+
+## Expanding the ESLint configuration
+
+If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+
+
+
+================================================
+FILE: docker-compose.yml
+================================================
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: jee-frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:5000
+    depends_on:
+      - backend
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: jee-backend
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - MONGO_URI=mongodb://mongo:27017/Mocks
+      - CLIENT_ORIGIN=http://localhost:5173
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  mongo:
+    image: mongo:7.0
+    container_name: jee-mongodb
+    ports:
+      - "27018:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mongo_data:
+
+
+================================================
+FILE: Dockerfile.backend
+================================================
+FROM node:22-alpine
+
+WORKDIR /app
+
+COPY package*.json ./
+
+RUN npm ci
+
+COPY . .
+
+EXPOSE 5000
+
+CMD ["node", "server.js"]
+
+
+================================================
+FILE: Dockerfile.frontend
+================================================
+FROM node:22-alpine
+
+WORKDIR /app
+
+COPY package*.json ./
+
+RUN npm ci
+
+COPY . .
+
+EXPOSE 5173
+
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+
+
+================================================
+FILE: eslint.config.js
+================================================
+import js from '@eslint/js'
+import globals from 'globals'
+import reactHooks from 'eslint-plugin-react-hooks'
+import reactRefresh from 'eslint-plugin-react-refresh'
+import { defineConfig, globalIgnores } from 'eslint/config'
+
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{js,jsx}'],
+    extends: [
+      js.configs.recommended,
+      reactHooks.configs['recommended-latest'],
+      reactRefresh.configs.vite,
+    ],
+    languageOptions: {
+      ecmaVersion: 2020,
+      globals: globals.browser,
+      parserOptions: {
+        ecmaVersion: 'latest',
+        ecmaFeatures: { jsx: true },
+        sourceType: 'module',
+      },
+    },
+    rules: {
+      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+    },
+  },
+  // Backend files run in Node, not the browser
+  {
+    files: ['server.js', 'server/**/*.js', 'backend/**/*.js'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+])
+
+
+================================================
+FILE: index.html
+================================================
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101827" />
+    <meta name="description" content="JEE practice and mock test platform" />
+    <title>JEE Mock Test Platform</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+
+
+================================================
+FILE: package.json
+================================================
+{
+  "name": "jee-plateform",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "eslint .",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "axios": "^1.11.0",
+    "bootstrap": "^5.3.7",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "mongoose": "^8.18.0",
+    "nodemon": "^3.1.10",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-router": "^7.6.3",
+    "react-router-dom": "^7.6.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.30.1",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "@vitejs/plugin-react": "^4.6.0",
+    "eslint": "^9.30.1",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.20",
+    "globals": "^16.3.0",
+    "vite": "^7.0.4"
+  }
+}
+
+
+
+================================================
+FILE: server.js
+================================================
+import express from "express";
+import mongoose from "mongoose";
+import cors from "cors";
+
+const app = express();
+
+const PORT = process.env.PORT || 5000;
+const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/Mocks";
+const AI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+
+app.use(cors({
+  origin: process.env.CLIENT_ORIGIN || "http://localhost:5173"
+}));
+app.use(express.json());
+
+const questionSchema = new mongoose.Schema({
+  id: Number,
+  question: String,
+  options: [String],
+  correctAnswer: String,
+  subject: String,
+  mockId: Number,
+  solution: String
+});
+
+const Question = mongoose.model("Question", questionSchema);
+
+app.get("/api/mocks/:id", async (req, res) => {
+  try {
+    const questions = await Question.find({ mockId: parseInt(req.params.id) });
+    res.json(questions);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to fetch questions" });
+  }
+});
+
+// AI solution and analysis for one question
+const analysisCache = new Map();
+
+app.post("/api/analysis", async (req, res) => {
+  try {
+    const { questionId, selected } = req.body || {};
+
+    if (!process.env.GEMINI_API_KEY) {
+      return res.status(503).json({ error: "Gemini key is not set on the server" });
+    }
+    if (!mongoose.isValidObjectId(questionId)) {
+      return res.status(400).json({ error: "Invalid question" });
+    }
+
+    const q = await Question.findById(questionId);
+    if (!q) return res.status(404).json({ error: "Question not found" });
+
+    const answer = q.options.includes(selected) ? selected : null;
+    const key = `${questionId}:${answer}`;
+    if (analysisCache.has(key)) {
+      return res.json({ analysis: analysisCache.get(key) });
+    }
+
+    const prompt = `You are a JEE tutor. Solve the question yourself first.
+Subject: ${q.subject}
+Question: ${q.question}
+Options: ${q.options.join(" | ")}
+Answer key: ${q.correctAnswer}
+Stored solution: ${q.solution || "none"}
+Student's answer: ${answer ?? "not attempted"}
+
+Reply with these parts: Solution (step by step), Analysis of the student's answer (likely mistake if wrong), Concept to revise.
+If you think the answer key is wrong, say so clearly.
+Use plain text with Unicode math symbols. No Markdown, no LaTeX.`;
+
+    console.log(`Asking Gemini for question ${questionId}`);
+
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${AI_MODEL}:generateContent`,
+      {
+        method: "POST",
+        signal: AbortSignal.timeout(60000),
+        headers: {
+          "content-type": "application/json",
+          "x-goog-api-key": process.env.GEMINI_API_KEY
+        },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 8192 }
+        })
+      }
+    );
+
+    const data = await response.json();
+    console.log(`Gemini replied with status ${response.status}`);
+
+    if (response.status === 429) {
+      return res.status(429).json({
+        error: "Free limit reached. Wait a minute and try again."
+      });
+    }
+    if (!response.ok) {
+      throw new Error(data.error?.message || "AI request failed");
+    }
+
+    const analysis = (data.candidates?.[0]?.content?.parts || [])
+      .filter((part) => part.text && !part.thought)
+      .map((part) => part.text)
+      .join("");
+    if (!analysis) throw new Error("Empty AI response");
+
+    analysisCache.set(key, analysis);
+    res.json({ analysis });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: `AI error: ${err.message}` });
+  }
+});
+
+mongoose.connect(MONGO_URI)
+  .then(() => {
+    console.log("MongoDB connected successfully");
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  })
+  .catch(err => {
+    console.error("MongoDB connection error:", err);
+    process.exit(1);
+  });
+
+
+================================================
+FILE: vite.config.js
+================================================
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    host: "0.0.0.0",
+    port: 5173
+  }
+});
+
+
+================================================
+FILE: .dockerignore
+================================================
+node_modules
+.git
+.env
+dist
+npm-debug.log
+.DS_Store
+
+
+================================================
+FILE: .env.example
+================================================
+# Backend settings
+PORT=5000
+MONGO_URI=mongodb://mongo:27017/Mocks
+CLIENT_ORIGIN=http://localhost:8080
+
+
+================================================
+FILE: src/App.jsx
+================================================
+import React from 'react';
+import { Routes, Route } from 'react-router-dom';
+import Home from './pages/Home';
+import MockTest from './pages/Mocktest';
+import Result from './pages/Result';
+import 'bootstrap/dist/css/bootstrap.min.css';
+import './index.css';
+
+const App = () => {
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/mocktest/:id" element={<MockTest />} />
+      <Route path="/result" element={<Result />} />
+    </Routes>
+  );
+};
+
+export default App;
+
+
+================================================
+FILE: src/index.css
+================================================
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg: #101827; --card: #1a2638; --raise: #223047; --line: rgba(255,255,255,.1);
+  --text: #fff; --muted: #a5aec1; --accent: #5269d9; --accent-2: #8498ff;
+  --ok: #2fbf84; --bad: #f0707c; --mark: #d99a32; --both: #9a7be0;
+  color-scheme: dark;
+}
+body { margin: 0; min-width: 320px; background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; }
+button:focus-visible, .option-item:focus-within { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+.test-screen { min-height: 100vh; display: flex; flex-direction: column; }
+.test-screen footer { border-color: var(--line) !important; color: var(--muted); margin-top: auto !important; }
+.app-bar { display: flex; justify-content: space-between; align-items: center; padding: 16px 5%; border-bottom: 1px solid var(--line); }
+.app-brand { display: flex; align-items: center; gap: 12px; font-weight: 800; }
+.app-brand b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--accent); }
+.app-tag { color: var(--muted); font-size: .85rem; }
+
+.test-page { width: 100%; max-width: 1240px; margin: 0 auto; padding: 28px 20px 48px; }
+.test-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 22px; }
+.test-header h2 { font-weight: 800; margin: 0 0 4px; }
+.test-header p, .palette-subtitle, .question-count { color: var(--muted); margin: 0; font-size: .9rem; }
+.timer-badge { display: flex; gap: 10px; padding: 12px 20px; border-radius: 12px; background: var(--card); border: 1px solid var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.timer-warning { border-color: var(--bad); color: var(--bad); }
+
+.test-layout { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 20px; align-items: start; }
+.question-section, .palette-section, .score-card, .stat-card, .analysis-card, .subject-card, .result-empty-card, .error-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+.question-section, .palette-section { padding: 24px; }
+.test-toolbar { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.subject-tabs { display: flex; gap: 4px; padding: 4px; background: var(--bg); border-radius: 11px; }
+.subject-tabs button { border: 0; border-radius: 8px; padding: 8px 18px; background: none; color: var(--muted); font-weight: 600; }
+.subject-tabs button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+.question-card { padding-top: 28px; }
+.question-card h4 { font-size: 1.2rem; line-height: 1.7; margin-bottom: 24px; overflow-wrap: anywhere; }
+.options-list { display: grid; gap: 12px; }
+.option-item { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.option-item:hover { background: var(--raise); }
+.option-item input { position: absolute; opacity: 0; }
+.option-letter { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--raise); font-weight: 700; font-size: .85rem; }
+.option-selected, .option-selected:hover { border-color: var(--accent-2); background: rgba(82,105,217,.2); }
+.option-selected .option-letter { background: var(--accent); }
+.question-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 30px; }
+.navigation-buttons { display: flex; gap: 10px; }
+
+.ui-btn { padding: 11px 22px; border-radius: 9px; border: 1px solid var(--line); background: var(--raise); color: #fff; font-weight: 700; font-size: .9rem; }
+.ui-btn:hover:not(:disabled) { filter: brightness(1.15); }
+.ui-btn:disabled { opacity: .4; }
+.ui-btn.primary { background: var(--accent); }
+.ui-btn.mark { background: none; border-color: var(--mark); color: var(--mark); }
+.ui-btn.mark.on { background: var(--mark); color: var(--bg); }
+.ui-btn.submit { width: 100%; margin-top: 22px; background: #16895c; }
+
+.palette-section h5 { font-weight: 800; margin-bottom: 4px; }
+.question-palette { display: grid; grid-template-columns: repeat(5,1fr); gap: 10px; margin-top: 18px; }
+.palette-button { height: 40px; border: 0; border-radius: 9px; color: #fff; font-weight: 700; }
+.status-not-visited { background: #33435e; }
+.status-answered { background: #16895c; }
+.status-marked { background: #a9731c; }
+.status-marked-answered { background: #7457bd; }
+.palette-active { outline: 2px solid #fff; outline-offset: 2px; }
+.palette-legend { display: grid; gap: 10px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); font-size: .8rem; color: var(--muted); }
+.palette-legend div { display: flex; align-items: center; gap: 10px; }
+.legend-dot { width: 12px; height: 12px; border-radius: 4px; }
+
+.result-page { padding: 44px 16px 56px; }
+.result-container { max-width: 960px; margin: auto; }
+.result-heading { margin-bottom: 26px; }
+.result-heading h1 { font-weight: 800; }
+.result-heading p, .score-details p, .marks-display span, .stat-label { color: var(--muted); }
+.score-card { display: flex; align-items: center; gap: 36px; padding: 32px; }
+.score-circle { display: grid; place-items: center; flex-shrink: 0; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(closest-side, var(--card) 78%, transparent 80%), conic-gradient(var(--accent-2) var(--score), var(--raise) 0); }
+.score-circle div { display: grid; text-align: center; }
+.score-circle strong { font-size: 2rem; }
+.score-circle span { color: var(--muted); font-size: .8rem; }
+.marks-display strong { font-size: 3rem; color: var(--accent-2); }
+.stats-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin: 16px 0; }
+.stat-card { padding: 18px 20px; }
+.stat-label { display: block; font-size: .83rem; }
+.stat-card strong { font-size: 1.8rem; }
+.stat-correct strong, .ok { color: var(--ok); }
+.stat-incorrect strong, .bad { color: var(--bad); }
+.analysis-card, .subject-card { padding: 22px; }
+.analysis-card h3, .subject-analysis h3 { font-size: 1.15rem; font-weight: 800; margin-bottom: 16px; }
+.split-bar { display: flex; height: 10px; margin-bottom: 14px; border-radius: 10px; overflow: hidden; background: #33435e; }
+.split-bar i.ok { background: var(--ok); }
+.split-bar i.bad { background: var(--bad); }
+.bar-key { display: flex; flex-wrap: wrap; gap: 20px; margin: 0; font-size: .85rem; }
+.subject-analysis { margin-top: 30px; }
+.subject-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
+.subject-card h4 { font-size: 1.05rem; font-weight: 800; }
+.subject-stat-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: .85rem; border-top: 1px solid var(--line); }
+.result-actions { display: flex; justify-content: center; margin-top: 30px; }
+
+.loading-screen, .result-empty { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px; }
+.error-card, .result-empty-card { padding: 36px; text-align: center; }
+
+@media (max-width: 900px) {
+  .test-layout, .subject-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .question-section, .palette-section { padding: 16px; }
+  .score-card { flex-direction: column; text-align: center; }
+  .stats-grid { grid-template-columns: repeat(2,1fr); }
+  .subject-tabs, .subject-tabs button { flex: 1; }
+  .subject-tabs button { padding: 8px 6px; }
+}
+
+.review-card { margin-top: 14px; padding: 22px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow-wrap: anywhere; }
+.review-meta { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: .83rem; color: var(--muted); }
+.review-meta .correct { color: var(--ok); }
+.review-meta .incorrect { color: var(--bad); }
+.review-card h4 { font-size: 1.05rem; line-height: 1.6; }
+.review-card ul { list-style: none; padding: 0; display: grid; gap: 8px; }
+.review-card li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.review-card li.right { border-color: var(--ok); background: rgba(47,191,132,.12); }
+.review-card li.wrong { border-color: var(--bad); background: rgba(240,112,124,.12); }
+.review-text { white-space: pre-wrap; line-height: 1.7; margin: 10px 0; }
+.ai-box { padding: 16px; border-radius: 12px; background: var(--raise); }
+.ai-box small { color: var(--muted); }
+
+/* Question box shade: green if correct, red if wrong, unchanged if skipped */
+.review-card:has(.review-meta .correct) { background: #183438; border-color: rgba(47,191,132,.55); }
+.review-card:has(.review-meta .incorrect) { background: #30222f; border-color: rgba(240,112,124,.55); }
+.review-card:has(.review-meta .correct) .ai-box,
+.review-card:has(.review-meta .incorrect) .ai-box { background: rgba(255,255,255,.05); }
+
+
+================================================
+FILE: src/main.jsx
+================================================
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
+import App from './App.jsx';
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  </React.StrictMode>
+);
+
+
+================================================
+FILE: src/components/Footer.jsx
+================================================
+import React from 'react';
+
+const Footer = () => (
+  <footer className="text-center py-3 mt-5 border-top">
+    <small>&copy; {new Date().getFullYear()} NSS IIT Roorkee</small>
+  </footer>
+);
+
+export default Footer;
+
+
+================================================
+FILE: src/components/Navbar.jsx
+================================================
+import React from 'react';
+
+const Navbar = () => (
+  <header className="app-bar">
+    <span className="app-brand"><b>J</b> JEE Test Platform</span>
+    <span className="app-tag">NSS IIT Roorkee</span>
+  </header>
+);
+
+export default Navbar;
+
+
+================================================
+FILE: src/components/QuestionReview.jsx
+================================================
+import React, { useEffect, useState } from 'react';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const FILTERS = ['All', 'Correct', 'Incorrect', 'Skipped'];
+
+const statusOf = (q) => {
+  if (q.selected === null) return 'Skipped';
+  return q.selected === q.correctAnswer ? 'Correct' : 'Incorrect';
+};
+
+// One request at a time, and each question is requested only once.
+const requests = new Map();
+let queue = Promise.resolve();
+
+const fetchAnalysis = (q) => {
+  const key = `${q.id}:${q.selected}`;
+  if (!requests.has(key)) {
+    const request = queue.then(async () => {
+      const res = await fetch(`${API_URL}/api/analysis`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ questionId: q.id, selected: q.selected }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      return data.analysis;
+    });
+    queue = request.catch(() => {});
+    request.catch(() => requests.delete(key));
+    requests.set(key, request);
+  }
+  return requests.get(key);
+};
+
+const ReviewCard = ({ q, number }) => {
+  const [ai, setAi] = useState({ text: '', error: '' });
+  const [attempt, setAttempt] = useState(0);
+  const status = statusOf(q);
+
+  useEffect(() => {
+    let active = true;
+    setAi({ text: '', error: '' });
+    fetchAnalysis(q).then(
+      (text) => active && setAi({ text, error: '' }),
+      (err) => active && setAi({ text: '', error: err.message || 'Request failed' })
+    );
+    return () => {
+      active = false;
+    };
+  }, [q, attempt]);
+
+  return (
+    <article className="review-card">
+      <div className="review-meta">
+        <span>Q{number} Â· {q.subject}{q.marked ? ' Â· Marked' : ''}</span>
+        <strong className={status.toLowerCase()}>{status}</strong>
+      </div>
+      <h4>{q.question}</h4>
+      <ul>
+        {q.options.map((opt, i) => {
+          const right = opt === q.correctAnswer;
+          const mine = opt === q.selected;
+          return (
+            <li key={i} className={right ? 'right' : mine ? 'wrong' : ''}>
+              <span>{String.fromCharCode(65 + i)}. {opt}</span>
+              <small>{[mine && 'Your answer', right && 'Correct answer'].filter(Boolean).join(' Â· ')}</small>
+            </li>
+          );
+        })}
+      </ul>
+      {q.solution && <p className="review-text"><b>Solution: </b>{q.solution}</p>}
+      <div className="ai-box">
+        <b>Complete solution & AI analysis</b>
+        {ai.text && (
+          <>
+            <p className="review-text">{ai.text}</p>
+            <small>AI can make mistakes. Please verify important steps.</small>
+          </>
+        )}
+        {!ai.text && !ai.error && <p className="review-text">Preparing solution...</p>}
+        {ai.error && (
+          <>
+            <p className="bad" role="alert">{ai.error}</p>
+            <button type="button" className="ui-btn" onClick={() => setAttempt(attempt + 1)}>
+              Try again
+            </button>
+          </>
+        )}
+      </div>
+    </article>
+  );
+};
+
+const QuestionReview = ({ review }) => {
+  const [filter, setFilter] = useState('All');
+
+  if (!review) return <p className="analysis-card">Give the test again to see the question-wise review.</p>;
+
+  return (
+    <section className="subject-analysis">
+      <h3>Complete solutions</h3>
+      <div className="subject-tabs">
+        {FILTERS.map((f) => (
+          <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+            {f}
+          </button>
+        ))}
+      </div>
+      {/* Cards are hidden, not removed, so loaded solutions survive filtering. */}
+      {review.map((q, i) => (
+        <div key={q.id} hidden={filter !== 'All' && statusOf(q) !== filter}>
+          <ReviewCard q={q} number={i + 1} />
+        </div>
+      ))}
+    </section>
+  );
+};
+
+export default QuestionReview;
+
+
+================================================
+FILE: src/components/Timer.jsx
+================================================
+import React, { useEffect, useRef, useState } from 'react';
+
+const Timer = ({ duration, onEnd }) => {
+  const [time, setTime] = useState(duration * 60);
+  const onEndRef = useRef(onEnd);
+
+  // Always use the latest callback.
+  useEffect(() => {
+    onEndRef.current = onEnd;
+  }, [onEnd]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTime((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          onEndRef.current?.();
+          return 0;
+        }
+
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const formatTime = (seconds) => {
+    const min = Math.floor(seconds / 60);
+    const sec = seconds % 60;
+
+    return `${min}:${sec.toString().padStart(2, '0')}`;
+  };
+
+  return (
+    <div className={`timer-badge ${time <= 60 ? 'timer-warning' : ''}`}>
+      <span>⏱</span>
+      <span>Time Left: {formatTime(time)}</span>
+    </div>
+  );
+};
+
+export default Timer;
+
+
+================================================
+FILE: src/pages/Home.jsx
+================================================
+import React from 'react';
+import { Link } from 'react-router-dom';
+import styles from './pages css/Home.module.css';
+
+const Home = () => {
+  const tests = [
+    {
+      id: 1,
+      title: 'Mock Test 1',
+      description: 'Test your preparation with the first mock examination.',
+      color: 'primary',
+    },
+    {
+      id: 2,
+      title: 'Mock Test 2',
+      description: 'Challenge yourself with another JEE practice paper.',
+      color: 'success',
+    },
+    {
+      id: 3,
+      title: 'Mock Test 3',
+      description: 'Evaluate your preparation with the third mock test.',
+      color: 'warning',
+    },
+  ];
+
+  return (
+    <div className={styles.homePage}>
+      <header className={styles.topBar}>
+        <div className={styles.brand}>
+          <span className={styles.brandIcon}>J</span>
+          <span>JEE Test Platform</span>
+        </div>
+
+        <span className={styles.brandTag}>NSS IIT Roorkee</span>
+      </header>
+
+      <main className={styles.hero}>
+        <div className={styles.heroContent}>
+          <span className={styles.heroBadge}>
+            YOUR JEE PREPARATION PARTNER
+          </span>
+
+          <h1>
+            Prepare Better.
+            <br />
+            <span>Perform Better.</span>
+          </h1>
+
+          <p className={styles.heroDescription}>
+            JEE is a journey of ups and downs, but all it takes is trust,
+            consistency, and the right preparation.
+          </p>
+
+          <div className={styles.sectionHeading}>
+            <div>
+              <h2>Choose Your Mock Test</h2>
+              <p>Select a test and start practising.</p>
+            </div>
+          </div>
+
+          <div className={styles.testGrid}>
+            {tests.map((test) => (
+              <div className={styles.testCard} key={test.id}>
+                <div className={styles.testNumber}>
+                  0{test.id}
+                </div>
+
+                <h3>{test.title}</h3>
+
+                <p>{test.description}</p>
+
+                <Link
+                  to={`/mocktest/${test.id}`}
+                  className={`${styles.testButton} ${styles[test.color]}`}
+                >
+                  Start Test <span>â†’</span>
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      </main>
+
+      <footer className={styles.footer}>
+        Â© {new Date().getFullYear()} NSS IIT Roorkee
+      </footer>
+    </div>
+  );
+};
+
+export default Home;
+
+
+================================================
+FILE: src/pages/Mocktest.jsx
+================================================
+import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import Timer from '../components/Timer';
+import Navbar from '../components/Navbar';
+import Footer from '../components/Footer';
+import { getMockQuestions } from '../services/mockService';
+
+const SUBJECTS = ['Math', 'Physics', 'Chemistry'];
+const DURATION_MINUTES = 1;
+
+const getStatus = (q, answers, marked) => {
+  if (marked[q._id] && answers[q._id] !== undefined)
+    return 'status-marked-answered';
+
+  if (marked[q._id])
+    return 'status-marked';
+
+  if (answers[q._id] !== undefined)
+    return 'status-answered';
+
+  return 'status-not-visited';
+};
+
+const MockTest = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+
+  const [questions, setQuestions] = useState([]);
+  const [answers, setAnswers] = useState({});
+  const [markedReview, setMarkedReview] = useState({});
+  const [subject, setSubject] = useState('Physics');
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // Refs ensure that the timer always uses the latest answers.
+  const questionsRef = useRef(questions);
+  const answersRef = useRef(answers);
+  const markedRef = useRef(markedReview);
+
+  questionsRef.current = questions;
+  answersRef.current = answers;
+  markedRef.current = markedReview;
+
+  const finishedRef = useRef(false);
+  const navigationDoneRef = useRef(false);
+
+  // Fetch questions.
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchQuestions = async () => {
+      try {
+        setLoading(true);
+        setError('');
+
+        const data = await getMockQuestions(id);
+
+        if (isMounted) {
+          setQuestions(data);
+        }
+      } catch (err) {
+        console.error('Error fetching questions:', err);
+
+        if (isMounted) {
+          setError('Unable to load questions. Please try again.');
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchQuestions();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [id]);
+
+  // Calculate and save the final result.
+  const createResult = () => {
+    const currentQuestions = questionsRef.current;
+    const currentAnswers = answersRef.current;
+    const currentMarked = markedRef.current;
+
+    let attempted = 0;
+    let correct = 0;
+
+    currentQuestions.forEach((q) => {
+      if (currentAnswers[q._id] !== undefined) {
+        attempted++;
+
+        if (currentAnswers[q._id] === q.correctAnswer) {
+          correct++;
+        }
+      }
+    });
+
+    const marked = Object.values(currentMarked).filter(Boolean).length;
+
+    const subjectStats = {};
+
+    SUBJECTS.forEach((sub) => {
+      const subQuestions = currentQuestions.filter(
+        (q) => q.subject &&
+          q.subject.toLowerCase() === sub.toLowerCase()
+      );
+
+      let subAttempted = 0;
+      let subCorrect = 0;
+      let subIncorrect = 0;
+
+      subQuestions.forEach((q) => {
+        if (currentAnswers[q._id] !== undefined) {
+          subAttempted++;
+
+          if (currentAnswers[q._id] === q.correctAnswer) {
+            subCorrect++;
+          } else {
+            subIncorrect++;
+          }
+        }
+      });
+
+      subjectStats[sub] = {
+        total: subQuestions.length,
+        attempted: subAttempted,
+        correct: subCorrect,
+        incorrect: subIncorrect,
+        notAttempted: subQuestions.length - subAttempted,
+      };
+    });
+
+    return {
+      mockId: id,
+      total: currentQuestions.length,
+      attempted,
+      correct,
+      marked,
+      score: correct * 4,
+      subjectStats,
+      review: currentQuestions.map((q) => ({
+        id: q._id,
+        subject: q.subject,
+        question: q.question,
+        options: q.options,
+        correctAnswer: q.correctAnswer,
+        solution: q.solution,
+        selected: currentAnswers[q._id] ?? null,
+        marked: Boolean(currentMarked[q._id]),
+      })),
+      completedAt: new Date().toISOString(),
+    };
+  };
+
+  // Navigate to results only once.
+  const finalizeTest = () => {
+    if (navigationDoneRef.current) return;
+
+    finishedRef.current = true;
+    navigationDoneRef.current = true;
+
+    const result = createResult();
+
+    // Preserve the latest result for page refresh.
+    sessionStorage.setItem('jeeLatestResult', JSON.stringify(result));
+
+    // Leave no test entry ahead of the result, so Forward stays disabled.
+    const goToResult = () => navigate('/result', { state: result });
+
+    if ((window.history.state?.idx ?? 0) > 0) {
+      // Step back to Home, then push Result. The push erases forward history.
+      window.addEventListener('popstate', goToResult, { once: true });
+      window.history.back();
+    } else {
+      // Test was opened directly by URL: put Home underneath the result.
+      navigate('/', { replace: true });
+      goToResult();
+    }
+  };
+
+  // Browser Back protection while the test is active.
+  useEffect(() => {
+    if (loading || error || questions.length === 0) return;
+
+    finishedRef.current = false;
+    navigationDoneRef.current = false;
+
+    // Add a duplicate history entry as a back-navigation guard.
+    // This check also avoids adding it twice in React StrictMode.
+    if (window.history.state?.jeeTestGuard !== id) {
+      window.history.pushState(
+        {
+          ...(window.history.state || {}),
+          jeeTestGuard: id,
+        },
+        '',
+        window.location.href
+      );
+    }
+
+    const handlePopState = () => {
+      // If the user submitted the test or the timer ended,
+      // this is the intentional history.back() call.
+      if (finishedRef.current) {
+        finalizeTest();
+        return;
+      }
+
+      const shouldEndTest = window.confirm(
+        'Do you want to end this test? Your current answers will be submitted.'
+      );
+
+      if (shouldEndTest) {
+        finalizeTest();
+      } else {
+        // User cancelled: restore the guard entry.
+        window.history.pushState(
+          {
+            ...(window.history.state || {}),
+            jeeTestGuard: id,
+          },
+          '',
+          window.location.href
+        );
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [id, loading, error, questions.length]);
+
+  // Submit button and timer both use this function.
+  const handleOnSubmit = () => {
+    if (finishedRef.current || navigationDoneRef.current) return;
+
+    finishedRef.current = true;
+
+    // Remove the extra guard entry first.
+    // The popstate handler will then open the results.
+    if (window.history.state?.jeeTestGuard === id) {
+      window.history.back();
+    } else {
+      finalizeTest();
+    }
+  };
+
+  const handleAnswer = (qid, value) => {
+    setAnswers((prev) => ({
+      ...prev,
+      [qid]: value,
+    }));
+  };
+
+  const toggleMarkReview = (qid) => {
+    setMarkedReview((prev) => ({
+      ...prev,
+      [qid]: !prev[qid],
+    }));
+  };
+
+  const filteredQuestions = questions.filter(
+    (q) => q.subject &&
+      q.subject.toLowerCase() === subject.toLowerCase()
+  );
+
+  const currentQuestion = filteredQuestions[currentIndex];
+
+  const jumpToQuestion = (index) => {
+    setCurrentIndex(index);
+  };
+
+  if (loading) {
+    return (
+      <div className="loading-screen">
+        <div className="spinner-border text-primary" role="status" />
+        <p>Loading your mock test...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="loading-screen">
+        <div className="error-card">
+          <h3>Something went wrong</h3>
+          <p>{error}</p>
+          <button
+            className="btn btn-primary"
+            onClick={() => window.location.reload()}
+          >
+            Try Again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (questions.length === 0) {
+    return (
+      <div className="loading-screen">
+        <div className="error-card">
+          <h3>No questions available</h3>
+          <p>There are no questions available for this mock test.</p>
+          <button
+            className="btn btn-primary"
+            onClick={() => navigate('/')}
+          >
+            Go Home
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="test-screen">
+      <Navbar />
+
+      <main className="test-page">
+        <div className="test-header">
+          <div>
+            <h2>Mock Test {id}</h2>
+            <p>{Object.keys(answers).length} of {questions.length} answered</p>
+          </div>
+
+          <Timer
+            duration={DURATION_MINUTES}
+            onEnd={handleOnSubmit}
+          />
+        </div>
+
+        <div className="test-layout">
+          <section className="question-section">
+            <div className="test-toolbar">
+              <div className="subject-tabs">
+                {SUBJECTS.map((subj) => (
+                  <button
+                    key={subj}
+                    type="button"
+                    aria-pressed={subject === subj}
+                    onClick={() => {
+                      setSubject(subj);
+                      setCurrentIndex(0);
+                    }}
+                  >
+                    {subj}
+                  </button>
+                ))}
+              </div>
+
+              <div className="question-count">
+                Question {filteredQuestions.length ? currentIndex + 1 : 0} of {filteredQuestions.length}
+              </div>
+            </div>
+
+            {currentQuestion ? (
+              <div className="question-card">
+                <h4>{currentQuestion.question}</h4>
+
+                <div className="options-list">
+                  {currentQuestion.options.map((opt, idx) => (
+                    <label
+                      key={idx}
+                      className={`option-item ${
+                        answers[currentQuestion._id] === opt
+                          ? 'option-selected'
+                          : ''
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={`q-${currentQuestion._id}`}
+                        value={opt}
+                        checked={answers[currentQuestion._id] === opt}
+                        onChange={() =>
+                          handleAnswer(currentQuestion._id, opt)
+                        }
+                      />
+
+                      <span className="option-letter">
+                        {String.fromCharCode(65 + idx)}
+                      </span>
+
+                      <span>{opt}</span>
+                    </label>
+                  ))}
+                </div>
+
+                <div className="question-actions">
+                  <button
+                    className={`ui-btn mark ${
+                      markedReview[currentQuestion._id] ? 'on' : ''
+                    }`}
+                    onClick={() =>
+                      toggleMarkReview(currentQuestion._id)
+                    }
+                  >
+                    {markedReview[currentQuestion._id]
+                      ? 'Unmark Review'
+                      : 'Mark for Review'}
+                  </button>
+
+                  <div className="navigation-buttons">
+                    <button
+                      className="ui-btn"
+                      disabled={currentIndex === 0}
+                      onClick={() =>
+                        setCurrentIndex((prev) => prev - 1)
+                      }
+                    >
+                      Previous
+                    </button>
+
+                    <button
+                      className="ui-btn primary"
+                      disabled={currentIndex === filteredQuestions.length - 1}
+                      onClick={() =>
+                        setCurrentIndex((prev) => prev + 1)
+                      }
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="question-card empty-question">
+                <h4>No questions in this subject.</h4>
+                <p>Choose another subject to continue.</p>
+              </div>
+            )}
+          </section>
+
+          <aside className="palette-section">
+            <h5>Question Palette</h5>
+            <p className="palette-subtitle">{subject}</p>
+
+            <div className="question-palette">
+              {filteredQuestions.map((q, index) => (
+                <button
+                  key={q._id}
+                  className={`palette-button ${
+                    getStatus(q, answers, markedReview)
+                  } ${
+                    currentIndex === index ? 'palette-active' : ''
+                  }`}
+                  onClick={() => jumpToQuestion(index)}
+                >
+                  {index + 1}
+                </button>
+              ))}
+            </div>
+
+            <div className="palette-legend">
+              <div>
+                <span className="legend-dot status-answered" />
+                Answered
+              </div>
+
+              <div>
+                <span className="legend-dot status-not-visited" />
+                Not Answered
+              </div>
+
+              <div>
+                <span className="legend-dot status-marked" />
+                Marked for Review
+              </div>
+
+              <div>
+                <span className="legend-dot status-marked-answered" />
+                Answered & Marked
+              </div>
+            </div>
+
+            <button
+              className="ui-btn submit"
+              onClick={handleOnSubmit}
+            >
+              Submit Test
+            </button>
+          </aside>
+        </div>
+      </main>
+
+      <Footer />
+      </div>
+    </>
+  );
+};
+
+export default MockTest;
+
+
+================================================
+FILE: src/pages/Result.jsx
+================================================
+import React from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+
+import QuestionReview from '../components/QuestionReview';
+
+const Bar = ({ correct, incorrect, total }) => (
+  <div
+    className="split-bar"
+    role="img"
+    aria-label={`${correct} correct, ${incorrect} incorrect, out of ${total}`}
+  >
+    <i className="ok" style={{ width: `${total ? (correct / total) * 100 : 0}%` }} />
+    <i className="bad" style={{ width: `${total ? (incorrect / total) * 100 : 0}%` }} />
+  </div>
+);
+
+const Result = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  let savedResult = null;
+
+  try {
+    savedResult = JSON.parse(
+      sessionStorage.getItem('jeeLatestResult')
+    );
+  } catch (error) {
+    console.error('Unable to retrieve saved result:', error);
+  }
+
+  const state = location.state || savedResult;
+
+  if (!state || !state.total) {
+    return (
+      <div className="result-empty">
+        <div className="result-empty-card">
+          <h2>No Result Found</h2>
+          <p>Try attempting a mock test first.</p>
+
+          <button
+            className="ui-btn primary"
+            onClick={() => navigate('/', { replace: true })}
+          >
+            Go to Home
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const {
+    total,
+    attempted,
+    marked,
+    correct = 0,
+    score,
+    subjectStats = {},
+    mockId,
+  } = state;
+
+  const notAttempted = total - attempted;
+  const incorrect = attempted - correct;
+
+  const percentage = total > 0
+    ? Math.round((correct / total) * 100)
+    : 0;
+
+  return (
+    <main className="result-page">
+      <div className="result-container">
+        <div className="result-heading">
+          <h1>Your Performance Report</h1>
+          <p>Mock Test {mockId || ''}: here's how you performed.</p>
+        </div>
+
+        <section className="score-card">
+          <div
+  className="score-circle"
+  style={{ '--score': `${percentage}%` }}
+>
+            <div>
+              <strong>{percentage}%</strong>
+              <span>Score</span>
+            </div>
+          </div>
+
+          <div className="score-details">
+            <h3>{correct === total ? 'Excellent Work!' : 'Test Completed!'}</h3>
+            <p>Your test has been successfully submitted.</p>
+
+            <div className="marks-display">
+              <strong>{score ?? correct * 4}</strong>
+              <span> / {total * 4} Marks</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="stats-grid">
+          <div className="stat-card">
+            <span className="stat-label">Total Questions</span>
+            <strong>{total}</strong>
+          </div>
+
+          <div className="stat-card">
+            <span className="stat-label">Attempted</span>
+            <strong>{attempted}</strong>
+          </div>
+
+          <div className="stat-card stat-correct">
+            <span className="stat-label">Correct</span>
+            <strong>{correct}</strong>
+          </div>
+
+          <div className="stat-card stat-incorrect">
+            <span className="stat-label">Incorrect</span>
+            <strong>{incorrect}</strong>
+          </div>
+
+          <div className="stat-card">
+            <span className="stat-label">Not Attempted</span>
+            <strong>{notAttempted}</strong>
+          </div>
+
+          <div className="stat-card">
+            <span className="stat-label">Marked for Review</span>
+            <strong>{marked}</strong>
+          </div>
+        </section>
+
+        <section className="analysis-card">
+          <h3>Overall performance</h3>
+          <Bar correct={correct} incorrect={incorrect} total={total} />
+          <p className="bar-key">
+            <span className="ok">Correct {correct}</span>
+            <span className="bad">Incorrect {incorrect}</span>
+            <span>Not attempted {notAttempted}</span>
+          </p>
+        </section>
+
+        {Object.keys(subjectStats).length > 0 && (
+          <section className="subject-analysis">
+            <h3>Subject-wise Analysis</h3>
+
+            <div className="subject-grid">
+              {Object.entries(subjectStats).map(([subject, stats]) => (
+                <div className="subject-card" key={subject}>
+                  <h4>{subject}</h4>
+                  <Bar {...stats} />
+
+                  <div className="subject-stat-row">
+                    <span>Total Questions</span>
+                    <strong>{stats.total}</strong>
+                  </div>
+
+                  <div className="subject-stat-row">
+                    <span>Attempted</span>
+                    <strong>{stats.attempted}</strong>
+                  </div>
+
+                  <div className="subject-stat-row ok">
+                    <span>Correct</span>
+                    <strong>{stats.correct}</strong>
+                  </div>
+
+                  <div className="subject-stat-row bad">
+                    <span>Incorrect</span>
+                    <strong>{stats.incorrect}</strong>
+                  </div>
+
+                  <div className="subject-stat-row">
+                    <span>Not Attempted</span>
+                    <strong>{stats.notAttempted}</strong>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <QuestionReview review={state.review} />
+
+        <div className="result-actions">
+          <button
+            className="ui-btn primary"
+            onClick={() => navigate('/', { replace: true })}
+          >
+            Back to Home
+          </button>
+        </div>
+      </div>
+    </main>
+  );
+};
+
+export default Result;
+
+
+================================================
+FILE: src/pages/pages css/Home.module.css
+================================================
+.homePage {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #101827;
+  color: white;
+}
+
+.topBar {
+  height: 75px;
+  padding: 0 8%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.brandIcon {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #5269d9;
+  color: white;
+  font-size: 1.2rem;
+}
+
+.brandTag {
+  color: #a5aec1;
+  font-size: 0.85rem;
+}
+
+.hero {
+  flex: 1;
+  padding: 75px 20px 85px;
+  display: flex;
+  justify-content: center;
+}
+
+.heroContent {
+  width: 100%;
+  max-width: 1050px;
+}
+
+.heroBadge {
+  display: inline-block;
+  color: #9cafff;
+  background: rgba(82, 105, 217, 0.15);
+  border: 1px solid rgba(130, 150, 255, 0.2);
+  border-radius: 30px;
+  padding: 9px 16px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.heroContent > h1 {
+  font-size: clamp(2.7rem, 6vw, 4.5rem);
+  line-height: 1.13;
+  font-weight: 800;
+  letter-spacing: -2px;
+  margin: 28px 0 20px;
+  color: white;
+}
+
+.heroContent > h1 span {
+  color: #8498ff;
+}
+
+.heroDescription {
+  max-width: 600px;
+  color: #a5aec1;
+  font-size: 1.05rem;
+  line-height: 1.8;
+  margin-bottom: 55px;
+}
+
+.sectionHeading {
+  margin-bottom: 22px;
+}
+
+.sectionHeading h2 {
+  font-size: 1.45rem;
+  font-weight: 800;
+  margin-bottom: 7px;
+}
+
+.sectionHeading p {
+  color: #929db2;
+  font-size: 0.9rem;
+}
+
+.testGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.testCard {
+  padding: 27px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #1a2638;
+  border-radius: 16px;
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.testCard:hover {
+  transform: translateY(-6px);
+  border-color: #6479e9;
+}
+
+.testNumber {
+  color: #8498ff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin-bottom: 25px;
+}
+
+.testCard h3 {
+  font-size: 1.2rem;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+
+.testCard p {
+  min-height: 65px;
+  color: #a5aec1;
+  font-size: 0.87rem;
+  line-height: 1.7;
+}
+
+.testButton {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 25px;
+  padding: 12px 15px;
+  border-radius: 9px;
+  color: white;
+  font-size: 0.9rem;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.testButton:hover {
+  color: white;
+  filter: brightness(1.12);
+}
+
+.testButton span {
+  font-size: 1.2rem;
+}
+
+.primary {
+  background: #5269d9;
+}
+
+.success {
+  background: #16895c;
+}
+
+.warning {
+  background: #c28a28;
+}
+
+.footer {
+  text-align: center;
+  padding: 22px;
+  color: #8995aa;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 800px) {
+  .testGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .testCard p {
+    min-height: auto;
+  }
+
+  .hero {
+    padding-top: 55px;
+  }
+
+  .topBar {
+    padding: 0 5%;
+  }
+}
+
+@media (max-width: 450px) {
+  .brandTag {
+    font-size: 0.7rem;
+  }
+
+  .heroContent > h1 {
+    letter-spacing: -1px;
+  }
+
+  .heroDescription {
+    font-size: 0.95rem;
+  }
+}
+
+
+================================================
+FILE: src/services/api.js
+================================================
+[Empty file]
+
+
+================================================
+FILE: src/services/auth.js
+================================================
+[Empty file]
+
+
+================================================
+FILE: src/services/mockService.js
+================================================
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+export const getMockQuestions = async (mockId) => {
+  const response = await fetch(`${API_URL}/api/mocks/${mockId}`);
+
+  const data = await response.json();
+  return data;
+};
+
+
+================================================
+FILE: src/utils/constants.js
+================================================
+[Empty file]
+
+
+================================================
+FILE: src/utils/timeUtils.js
+================================================
+[Empty file]
+

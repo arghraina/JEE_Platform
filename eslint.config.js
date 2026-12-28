@@ -26,4 +26,11 @@ export default defineConfig([
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
     },
   },
+  // Backend files run in Node, not the browser
+  {
+    files: ['server.js', 'server/**/*.js', 'backend/**/*.js'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
 ])

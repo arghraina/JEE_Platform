@@ -4,6 +4,7 @@ import Home from './pages/Home';
 import MockTest from './pages/Mocktest';
 import Result from './pages/Result';
 import 'bootstrap/dist/css/bootstrap.min.css';
+import './index.css';
 
 const App = () => {
   return (

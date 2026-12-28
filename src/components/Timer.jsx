@@ -1,34 +1,42 @@
-// File: src/components/Timer.jsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 const Timer = ({ duration, onEnd }) => {
-  const [time, setTime] = useState(duration * 60); // time in seconds because duration is in minutes .
+  const [time, setTime] = useState(duration * 60);
+  const onEndRef = useRef(onEnd);
+
+  // Always use the latest callback.
+  useEffect(() => {
+    onEndRef.current = onEnd;
+  }, [onEnd]);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setTime(prev => {
+      setTime((prev) => {
         if (prev <= 1) {
           clearInterval(interval);
-          onEnd && onEnd();     // iif onEnd exists thene run it and it ends the task.
+          onEndRef.current?.();
           return 0;
         }
-        return prev - 1;     // reducing one second from the previous one.
+
+        return prev - 1;
       });
     }, 1000);
 
     return () => clearInterval(interval);
   }, []);
 
-  const formatTime = (t) => {
-    const min = Math.floor(t / 60);
-    const sec = t % 60;
-    return `${min}:${sec < 10 ? '0' : ''}${sec}`;
+  const formatTime = (seconds) => {
+    const min = Math.floor(seconds / 60);
+    const sec = seconds % 60;
+
+    return `${min}:${sec.toString().padStart(2, '0')}`;
   };
 
   return (
-    <span className="badge bg-primary p-2">
-      ⏱ Time Left: {formatTime(time)}
-    </span>
+    <div className={`timer-badge ${time <= 60 ? 'timer-warning' : ''}`}>
+      <span>⏱</span>
+      <span>Time Left: {formatTime(time)}</span>
+    </div>
   );
 };
 
