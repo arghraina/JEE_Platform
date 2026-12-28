@@ -13,6 +13,26 @@ app.use(cors({
 }));
 app.use(express.json());
 
+// Connect on the first request and reuse the connection afterwards
+let dbPromise;
+const connectDB = () => {
+  dbPromise ??= mongoose.connect(MONGO_URI).catch((err) => {
+    dbPromise = undefined;
+    throw err;
+  });
+  return dbPromise;
+};
+
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    console.error("MongoDB connection error:", err);
+    res.status(500).json({ error: "Database connection failed" });
+  }
+});
+
 const questionSchema = new mongoose.Schema({
   id: Number,
   question: String,
@@ -70,8 +90,6 @@ Reply with these parts: Solution (step by step), Analysis of the student's answe
 If you think the answer key is wrong, say so clearly.
 Use plain text with Unicode math symbols. No Markdown, no LaTeX.`;
 
-    console.log(`Asking Gemini for question ${questionId}`);
-
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${AI_MODEL}:generateContent`,
       {
@@ -89,7 +107,6 @@ Use plain text with Unicode math symbols. No Markdown, no LaTeX.`;
     );
 
     const data = await response.json();
-    console.log(`Gemini replied with status ${response.status}`);
 
     if (response.status === 429) {
       return res.status(429).json({
@@ -114,14 +131,11 @@ Use plain text with Unicode math symbols. No Markdown, no LaTeX.`;
   }
 });
 
-mongoose.connect(MONGO_URI)
-  .then(() => {
-    console.log("MongoDB connected successfully");
-    app.listen(PORT, "0.0.0.0", () => {
-      console.log(`Server running on port ${PORT}`);
-    });
-  })
-  .catch(err => {
-    console.error("MongoDB connection error:", err);
-    process.exit(1);
+// Docker or local: start a server. Vercel uses the exported app instead.
+if (!process.env.VERCEL) {
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server running on port ${PORT}`);
   });
+}
+
+export default app;
