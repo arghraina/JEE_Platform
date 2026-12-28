@@ -1,0 +1,106 @@
+.math-text {
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+/* Remove unnecessary default paragraph spacing */
+
+.math-text p {
+  margin: 0;
+  color: inherit;
+  line-height: inherit;
+}
+
+/* Multiple paragraphs */
+
+.math-text p + p {
+  margin-top: 12px;
+}
+
+/* Mathematical expressions */
+
+.math-text .katex {
+  color: inherit;
+  font-size: 1.08em;
+}
+
+/* Display equations */
+
+.math-text .katex-display {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 12px 4px;
+  margin: 12px 0;
+  text-align: center;
+}
+
+.math-text .katex-display > .katex {
+  white-space: nowrap;
+}
+
+/* Lists */
+
+.math-text ul,
+.math-text ol {
+  margin: 10px 0;
+  padding-left: 24px;
+}
+
+.math-text li {
+  margin: 6px 0;
+}
+
+/* Ensure formulas don't break the layout */
+
+.math-text .katex-html {
+  max-width: 100%;
+}
+
+/* Question text */
+
+.question-math {
+  font-size: 1.1rem;
+  line-height: 1.9;
+  color: var(--text);
+}
+
+.question-math p {
+  line-height: 1.9;
+}
+
+/* MCQ options */
+
+.option-math {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.98rem;
+  line-height: 1.7;
+  color: var(--text);
+}
+
+.option-math p {
+  line-height: 1.7;
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+  .question-math {
+    font-size: 1rem;
+    line-height: 1.8;
+  }
+
+  .math-text .katex {
+    font-size: 1em;
+  }
+
+  .math-text .katex-display {
+    padding: 10px 2px;
+  }
+}

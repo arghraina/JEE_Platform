@@ -1,8 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+
 import Timer from '../components/Timer';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import MathText from '../components/MathText';
+
 import { getMockQuestions } from '../services/mockService';
 
 const SUBJECTS = ['Math', 'Physics', 'Chemistry'];
@@ -42,7 +45,11 @@ const normalizeAnswer = (value) => {
 
 // Check candidate answer
 const isAnswerCorrect = (q, selected) => {
-  if (selected === undefined || selected === null || String(selected).trim() === '') {
+  if (
+    selected === undefined ||
+    selected === null ||
+    String(selected).trim() === ''
+  ) {
     return false;
   }
 
@@ -460,7 +467,12 @@ const MockTest = () => {
 
                 <div className="question-card">
 
-                  <h4>{currentQuestion.question}</h4>
+                  {/* Formatted question text */}
+                  <MathText
+                    className="question-math"
+                  >
+                    {currentQuestion.question}
+                  </MathText>
 
                   {currentQuestion.image && (
                     <img
@@ -551,7 +563,10 @@ const MockTest = () => {
                             {String.fromCharCode(65 + idx)}
                           </span>
 
-                          <span>{opt}</span>
+                          {/* Formatted option text */}
+                          <MathText className="option-math">
+                            {opt}
+                          </MathText>
 
                         </label>
 
