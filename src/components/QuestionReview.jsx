@@ -4,6 +4,8 @@ import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 
+import MathText from './MathText';
+
 import 'katex/dist/katex.min.css';
 import './MathMarkdown.css';
 
@@ -239,7 +241,12 @@ const ReviewCard = ({ q, number }) => {
 
       </div>
 
-      <h4>{q.question}</h4>
+      {/* Pretty-printed question */}
+      <div className="review-question">
+        <MathText className="question-math">
+          {q.question}
+        </MathText>
+      </div>
 
       {q.image && (
         <img
@@ -304,9 +311,13 @@ const ReviewCard = ({ q, number }) => {
                 className={right ? 'right' : mine ? 'wrong' : ''}
               >
 
-                <span>
-                  {String.fromCharCode(65 + i)}. {opt}
-                </span>
+                <div className="review-option-content">
+
+                  <MathText className="option-math">
+                    {`${String.fromCharCode(65 + i)}. ${opt}`}
+                  </MathText>
+
+                </div>
 
                 <small>
                   {[
