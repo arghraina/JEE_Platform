@@ -10,6 +10,20 @@ import { getMockQuestions } from '../services/mockService';
 
 const SUBJECTS = ['Math', 'Physics', 'Chemistry'];
 const DURATION_MINUTES = 180;
+const PENDING_REFRESH_RESULT_KEY = 'jeePendingRefreshResult';
+
+// Detect image-based MCQ options
+const isImageOption = (option) => {
+  if (typeof option !== 'string') return false;
+
+  const value = option.trim();
+
+  return (
+    /^data:image\/(?:jpeg|png|webp);base64,/i.test(value) ||
+    /^https:\/\//i.test(value) ||
+    /\.(?:jpe?g|png|webp)(?:[?#].*)?$/i.test(value)
+  );
+};
 
 // Detect numerical questions
 const isNumericalQuestion = (q) => {
@@ -118,6 +132,38 @@ const MockTest = () => {
 
   const finishedRef = useRef(false);
   const navigationDoneRef = useRef(false);
+
+  // Check whether the user is returning after confirming a refresh
+  useEffect(() => {
+    const pendingResult = sessionStorage.getItem(
+      PENDING_REFRESH_RESULT_KEY
+    );
+
+    if (!pendingResult) return;
+
+    try {
+      const result = JSON.parse(pendingResult);
+
+      sessionStorage.removeItem(PENDING_REFRESH_RESULT_KEY);
+
+      finishedRef.current = true;
+      navigationDoneRef.current = true;
+
+      sessionStorage.setItem(
+        'jeeLatestResult',
+        JSON.stringify(result)
+      );
+
+      navigate('/result', {
+        state: result,
+        replace: true,
+      });
+    } catch (err) {
+      console.error('Error restoring test result:', err);
+
+      sessionStorage.removeItem(PENDING_REFRESH_RESULT_KEY);
+    }
+  }, [navigate]);
 
   // Fetch questions
   useEffect(() => {
@@ -267,6 +313,42 @@ const MockTest = () => {
       goToResult();
     }
   };
+
+  // Refresh protection
+  useEffect(() => {
+    if (loading || error || questions.length === 0) return;
+
+    const handleBeforeUnload = (event) => {
+      if (finishedRef.current || navigationDoneRef.current) return;
+
+      // Save the current test result before showing browser confirmation
+      const result = createResult();
+
+      sessionStorage.setItem(
+        PENDING_REFRESH_RESULT_KEY,
+        JSON.stringify(result)
+      );
+
+      // Trigger the browser's native confirmation dialog
+      event.preventDefault();
+      event.returnValue = '';
+    };
+
+    // If the user cancels the refresh, clear the pending result
+    const handleFocus = () => {
+      if (!finishedRef.current && !navigationDoneRef.current) {
+        sessionStorage.removeItem(PENDING_REFRESH_RESULT_KEY);
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [loading, error, questions.length]);
 
   // Browser Back protection
   useEffect(() => {
@@ -563,10 +645,30 @@ const MockTest = () => {
                             {String.fromCharCode(65 + idx)}
                           </span>
 
-                          {/* Formatted option text */}
-                          <MathText className="option-math">
-                            {opt}
-                          </MathText>
+                          {/* Render image or formatted text option */}
+                          {isImageOption(opt) ? (
+
+                            <img
+                              className="option-image"
+                              src={opt}
+                              alt={`Option ${String.fromCharCode(65 + idx)}`}
+                              loading="lazy"
+                              style={{
+                                maxWidth: 'min(100%, 280px)',
+                                maxHeight: '180px',
+                                objectFit: 'contain',
+                                display: 'block',
+                                margin: '6px 0'
+                              }}
+                            />
+
+                          ) : (
+
+                            <MathText className="option-math">
+                              {opt}
+                            </MathText>
+
+                          )}
 
                         </label>
 

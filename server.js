@@ -56,6 +56,19 @@ const isNumericalQuestion = (q) => {
   );
 };
 
+// Detect image-based MCQ options
+const isImageOption = (option) => {
+  if (typeof option !== "string") return false;
+
+  const value = option.trim();
+
+  return (
+    /^data:image\/(?:jpeg|png|webp);base64,/i.test(value) ||
+    /^https:\/\//i.test(value) ||
+    /\.(?:jpe?g|png|webp)(?:[?#].*)?$/i.test(value)
+  );
+};
+
 // Round numerical answers to two decimal places
 const normalizeNumericalAnswer = (value) => {
   if (value === null || value === undefined || String(value).trim() === "") {
@@ -91,10 +104,10 @@ const checkAnswer = (q, selected) => {
   return String(selected) === String(q.correctAnswer);
 };
 
-// Load question image for Gemini
+// Load question or option image for Gemini
 const imagePart = async (image) => {
   if (!image || typeof image !== "string") {
-    throw new Error("Question image path is missing");
+    throw new Error("Image path is missing");
   }
 
   let buffer;
@@ -141,7 +154,7 @@ const imagePart = async (image) => {
     const contentLength = Number(response.headers.get("content-length") || 0);
 
     if (contentLength > 10 * 1024 * 1024) {
-      throw new Error("Question image exceeds the 10 MB limit");
+      throw new Error("Image exceeds the 10 MB limit");
     }
 
     mimeType = (response.headers.get("content-type") || "")
@@ -152,7 +165,7 @@ const imagePart = async (image) => {
     buffer = Buffer.from(await response.arrayBuffer());
 
     if (buffer.length > 10 * 1024 * 1024) {
-      throw new Error("Question image exceeds the 10 MB limit");
+      throw new Error("Image exceeds the 10 MB limit");
     }
   }
 
@@ -196,7 +209,7 @@ const imagePart = async (image) => {
   }
 
   if (!buffer || buffer.length === 0) {
-    throw new Error("Question image is empty");
+    throw new Error("Image is empty");
   }
 
   return {
@@ -295,6 +308,40 @@ app.post("/api/analysis", async (req, res) => {
       ? checkAnswer(q, answer)
       : false;
 
+    // Convert an option value into a readable option label for Gemini
+    const describeOption = (value) => {
+      if (value === null || value === undefined) {
+        return "Not attempted";
+      }
+
+      const optionIndex = (q.options || []).findIndex(
+        (option) => String(option) === String(value)
+      );
+
+      if (optionIndex === -1) {
+        return String(value);
+      }
+
+      const letter = String.fromCharCode(65 + optionIndex);
+
+      return isImageOption(q.options[optionIndex])
+        ? `Option ${letter} (image-based option)`
+        : `Option ${letter}: ${q.options[optionIndex]}`;
+    };
+
+    // Prepare readable option descriptions
+    const optionDescriptions = numerical
+      ? "Not applicable"
+      : (q.options || []).map((option, index) => {
+          const letter = String.fromCharCode(65 + index);
+
+          if (isImageOption(option)) {
+            return `Option ${letter}: Image-based option. Its actual image is attached separately.`;
+          }
+
+          return `Option ${letter}: ${option}`;
+        }).join("\n");
+
     const prompt = `
 You are an expert JEE Main and Advanced tutor.
 
@@ -310,30 +357,34 @@ QUESTION TYPE:
 ${numerical ? "Numerical Answer Type" : "Multiple Choice Question"}
 
 OPTIONS:
-${numerical ? "Not applicable" : (q.options || []).join(" | ")}
+${optionDescriptions}
 
 CORRECT ANSWER FROM DATABASE:
-${q.correctAnswer}
+${describeOption(q.correctAnswer)}
 
 STORED SOLUTION:
 ${q.solution || "No stored solution available"}
 
 STUDENT'S ANSWER:
-${answer ?? "Not attempted"}
+${describeOption(answer)}
 
 STUDENT ANSWER STATUS:
 ${answer === null ? "Not attempted" : correct ? "Correct" : "Incorrect"}
 
 IMPORTANT INSTRUCTIONS:
 
-1. If an image is attached, carefully inspect it before solving.
-2. Read all labels, values, diagrams, graphs and other visual information.
-3. Never invent information that is not present in the question or image.
-4. Solve the question independently rather than blindly trusting the stored answer.
-5. Explain the mathematical and conceptual steps clearly.
-6. For numerical questions, explain the final numerical calculation.
-7. If the stored answer appears incorrect, explicitly mention this.
-8. Explain why the student's answer is correct or incorrect.
+1. Carefully inspect the question and every attached image before solving.
+2. The attached images may include the question diagram as well as individual MCQ option images.
+3. Each option image is explicitly labelled with its corresponding option letter (A, B, C, or D).
+4. Carefully compare image-based options wherever necessary.
+5. Read all labels, values, diagrams, graphs and other visual information.
+6. Never invent information that is not present in the question or images.
+7. Solve the question independently rather than blindly trusting the stored answer.
+8. Explain the mathematical and conceptual steps clearly.
+9. For numerical questions, explain the final numerical calculation.
+10. If the stored answer appears incorrect, explicitly mention this.
+11. Explain why the student's answer is correct or incorrect.
+12. Do not treat image URLs or image paths as the actual option content. Inspect the attached images instead.
 
 RESPONSE FORMAT:
 
@@ -354,10 +405,36 @@ Avoid unnecessary Markdown and LaTeX.
       { text: prompt }
     ];
 
-    // Attach the actual image to the Gemini request
+    // Attach the question image
     if (q.image) {
-      const image = await imagePart(q.image);
-      parts.push(image);
+      parts.push({
+        text: "Question diagram/image:"
+      });
+
+      const questionImage = await imagePart(q.image);
+
+      parts.push(questionImage);
+    }
+
+    // Attach every image-based MCQ option separately
+    if (!numerical && Array.isArray(q.options)) {
+      for (let index = 0; index < q.options.length; index++) {
+        const option = q.options[index];
+
+        if (!isImageOption(option)) {
+          continue;
+        }
+
+        const letter = String.fromCharCode(65 + index);
+
+        parts.push({
+          text: `Image for MCQ Option ${letter}:`
+        });
+
+        const optionImage = await imagePart(option);
+
+        parts.push(optionImage);
+      }
     }
 
     const response = await fetch(
