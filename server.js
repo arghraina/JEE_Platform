@@ -3,6 +3,10 @@ import mongoose from "mongoose";
 import cors from "cors";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import session from "express-session";
+import passport from "./server/config/passport.js";
+import authRoutes from "./server/routes/authRoutes.js";
+import attemptRoutes from "./server/routes/attemptRoutes.js";
 
 const app = express();
 
@@ -15,6 +19,24 @@ app.use(cors({
 }));
 
 app.use(express.json({ limit: "2mb" }));
+
+// Authentication session
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET || "local-development-only-secret",
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 10 * 60 * 1000
+    }
+  })
+);
+
+app.use(passport.initialize());
+app.use(passport.session());
 
 // MongoDB connection
 let dbPromise;
@@ -42,6 +64,10 @@ app.use(async (req, res, next) => {
     });
   }
 });
+
+// Authentication routes
+app.use("/api/auth", authRoutes);
+app.use("/api/attempts", attemptRoutes);
 
 // Check whether a question is numerical
 const isNumericalQuestion = (q) => {

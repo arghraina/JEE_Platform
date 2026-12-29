@@ -2,4 +2,12 @@ node_modules
 dist
 .git
 .env
+.env.example
 npm-debug.log
+atlas-credentials.env
+
+*.log
+.DS_Store
+
+.vscode/
+.idea/

@@ -213,3 +213,174 @@
     font-size: 0.95rem;
   }
 }
+
+/* Authentication controls */
+.headerRight {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.accountActions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.historyLink {
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.historyLink:hover {
+  color: white;
+}
+
+.userName {
+  color: #a5aec1;
+  font-size: 0.82rem;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.authButton {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: white;
+  border-radius: 8px;
+  padding: 9px 15px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.authButton:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Google login modal */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(3, 8, 18, 0.78);
+  backdrop-filter: blur(5px);
+}
+
+.loginModal {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  padding: 38px 34px 30px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  background: #1a2638;
+  color: white;
+  text-align: center;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4);
+}
+
+.closeModal {
+  position: absolute;
+  top: 12px;
+  right: 15px;
+  border: 0;
+  background: transparent;
+  color: #a5aec1;
+  font-size: 1.7rem;
+  cursor: pointer;
+}
+
+.modalIcon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: #5269d9;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.modalEyebrow {
+  color: #8498ff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.loginModal h2 {
+  margin: 12px 0;
+  font-size: 1.55rem;
+  font-weight: 800;
+}
+
+.loginModal p {
+  margin: 0 0 24px;
+  color: #a5aec1;
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.googleButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 9px;
+  background: white;
+  color: #202938;
+  text-decoration: none;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.googleButton:hover {
+  color: #202938;
+  background: #edf1f7;
+}
+
+.googleButton span {
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: #4285f4;
+}
+
+.cancelButton {
+  margin-top: 16px;
+  border: 0;
+  background: transparent;
+  color: #a5aec1;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+@media (max-width: 650px) {
+  .headerRight {
+    gap: 10px;
+  }
+
+  .accountActions {
+    gap: 9px;
+  }
+
+  .brandTag,
+  .userName {
+    display: none;
+  }
+
+  .topBar {
+    padding: 0 4%;
+  }
+}

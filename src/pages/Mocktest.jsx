@@ -329,9 +329,9 @@ const MockTest = () => {
 
     // Marking scheme:
     // Correct = +4
-    // Incorrect = -0.25
+    // Incorrect = -1
     // Not attempted = 0
-    const score = (correct * 4) - (incorrect * 0.25);
+    const score = (correct * 4) - (incorrect);
 
     return {
       mockId: id,

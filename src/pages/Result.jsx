@@ -25,7 +25,11 @@ const Bar = ({ correct, incorrect, total }) => (
   </div>
 );
 
-const Result = () => {
+const Result = ({
+  resultData = null,
+  backPath = '/',
+  backLabel = '← Back to Home'
+}) => {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -39,7 +43,7 @@ const Result = () => {
     console.error('Unable to retrieve saved result:', error);
   }
 
-  const state = location.state || savedResult;
+  const state = resultData || location.state || savedResult;
 
   if (!state || !state.total) {
     return (
@@ -67,7 +71,7 @@ const Result = () => {
     correct = 0,
     score,
     subjectStats = {},
-    mockId,
+    mockId
   } = state;
 
   const notAttempted = total - attempted;
@@ -77,26 +81,20 @@ const Result = () => {
     ? Math.round((correct / total) * 100)
     : 0;
 
-  // Support both new results and older saved results.
-  // New marking scheme: +4 correct, -0.25 incorrect, 0 unattempted.
   const finalScore = score ?? (
-    (correct * 4) - (incorrect * 0.25)
+    (correct * 4) - (incorrect)
   );
 
-  // Display whole numbers without decimals.
-  // Display fractional marks up to 2 decimal places.
   const formattedScore = Number.isInteger(finalScore)
     ? finalScore
     : Number(finalScore.toFixed(2));
 
   return (
     <main className="result-page">
-
       <div className="result-container">
 
-        {/* Result heading and Back to Home button */}
+        {/* Result heading and Back button */}
         <div className="result-topbar">
-
           <div className="result-heading">
             <h1>Your Performance Report</h1>
 
@@ -107,16 +105,14 @@ const Result = () => {
 
           <button
             className="ui-btn primary home-top-button"
-            onClick={() => navigate('/', { replace: true })}
+            onClick={() => navigate(backPath)}
           >
-            ← Back to Home
+            {backLabel}
           </button>
-
         </div>
 
         {/* Score card */}
         <section className="score-card">
-
           <div
             className="score-circle"
             style={{ '--score': `${percentage}%` }}
@@ -128,7 +124,6 @@ const Result = () => {
           </div>
 
           <div className="score-details">
-
             <h3>
               {correct === total
                 ? 'Excellent Work!'
@@ -145,16 +140,13 @@ const Result = () => {
             </div>
 
             <p>
-              Correct: +4 marks | Incorrect: -0.25 marks | Unattempted: 0 marks
+              Correct: +4 marks | Incorrect: -1 marks | Unattempted: 0 marks
             </p>
-
           </div>
-
         </section>
 
         {/* Overall statistics */}
         <section className="stats-grid">
-
           <div className="stat-card">
             <span className="stat-label">Total Questions</span>
             <strong>{total}</strong>
@@ -182,14 +174,12 @@ const Result = () => {
 
           <div className="stat-card">
             <span className="stat-label">Marked for Review</span>
-            <strong>{marked}</strong>
+            <strong>{marked || 0}</strong>
           </div>
-
         </section>
 
         {/* Overall performance */}
         <section className="analysis-card">
-
           <h3>Overall performance</h3>
 
           <Bar
@@ -211,23 +201,17 @@ const Result = () => {
               Not attempted {notAttempted}
             </span>
           </p>
-
         </section>
 
         {/* Subject-wise analysis */}
         {Object.keys(subjectStats).length > 0 && (
-
           <section className="subject-analysis">
-
             <h3>Subject-wise Analysis</h3>
 
             <div className="subject-grid">
-
               {Object.entries(subjectStats).map(
                 ([subject, stats]) => (
-
                   <div className="subject-card" key={subject}>
-
                     <h4>{subject}</h4>
 
                     <Bar {...stats} />
@@ -256,23 +240,17 @@ const Result = () => {
                       <span>Not Attempted</span>
                       <strong>{stats.notAttempted}</strong>
                     </div>
-
                   </div>
-
                 )
               )}
-
             </div>
-
           </section>
-
         )}
 
         {/* Question-wise review */}
-        <QuestionReview review={state.review} />
+        <QuestionReview review={state.review || []} />
 
       </div>
-
     </main>
   );
 };
