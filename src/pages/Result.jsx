@@ -77,6 +77,18 @@ const Result = () => {
     ? Math.round((correct / total) * 100)
     : 0;
 
+  // Support both new results and older saved results.
+  // New marking scheme: +4 correct, -0.25 incorrect, 0 unattempted.
+  const finalScore = score ?? (
+    (correct * 4) - (incorrect * 0.25)
+  );
+
+  // Display whole numbers without decimals.
+  // Display fractional marks up to 2 decimal places.
+  const formattedScore = Number.isInteger(finalScore)
+    ? finalScore
+    : Number(finalScore.toFixed(2));
+
   return (
     <main className="result-page">
 
@@ -128,9 +140,13 @@ const Result = () => {
             </p>
 
             <div className="marks-display">
-              <strong>{score ?? correct * 4}</strong>
+              <strong>{formattedScore}</strong>
               <span> / {total * 4} Marks</span>
             </div>
+
+            <p>
+              Correct: +4 marks | Incorrect: -0.25 marks | Unattempted: 0 marks
+            </p>
 
           </div>
 

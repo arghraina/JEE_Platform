@@ -38,6 +38,75 @@ const isNumericalQuestion = (q) => {
   );
 };
 
+// Shuffle an array using Fisher-Yates
+const shuffleArray = (items) => {
+  const shuffled = [...items];
+
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+
+    [shuffled[i], shuffled[j]] = [
+      shuffled[j],
+      shuffled[i]
+    ];
+  }
+
+  return shuffled;
+};
+
+// Shuffle questions subject-wise.
+// MCQs appear first, numerical questions appear at the end.
+const shuffleQuestionsBySubject = (allQuestions) => {
+  const result = [];
+  const processedQuestions = new Set();
+
+  SUBJECTS.forEach((subject) => {
+    const subjectQuestions = allQuestions.filter(
+      (q) =>
+        q.subject &&
+        q.subject.toLowerCase() === subject.toLowerCase()
+    );
+
+    const mcqs = subjectQuestions.filter(
+      (q) => !isNumericalQuestion(q)
+    );
+
+    const numericals = subjectQuestions.filter(
+      (q) => isNumericalQuestion(q)
+    );
+
+    const shuffledQuestions = [
+      ...shuffleArray(mcqs),
+      ...shuffleArray(numericals)
+    ];
+
+    shuffledQuestions.forEach((q) => {
+      result.push(q);
+      processedQuestions.add(q);
+    });
+  });
+
+  // Preserve questions belonging to any additional subject.
+  const otherQuestions = allQuestions.filter(
+    (q) => !processedQuestions.has(q)
+  );
+
+  const otherMCQs = otherQuestions.filter(
+    (q) => !isNumericalQuestion(q)
+  );
+
+  const otherNumericals = otherQuestions.filter(
+    (q) => isNumericalQuestion(q)
+  );
+
+  result.push(
+    ...shuffleArray(otherMCQs),
+    ...shuffleArray(otherNumericals)
+  );
+
+  return result;
+};
+
 // Normalize numerical answers
 const normalizeAnswer = (value) => {
   if (
@@ -165,7 +234,7 @@ const MockTest = () => {
     }
   }, [navigate]);
 
-  // Fetch questions
+  // Fetch and shuffle questions
   useEffect(() => {
     let isMounted = true;
 
@@ -177,7 +246,9 @@ const MockTest = () => {
         const data = await getMockQuestions(id);
 
         if (isMounted) {
-          setQuestions(data);
+          // Shuffle once after fetching.
+          // The order remains fixed throughout this test attempt.
+          setQuestions(shuffleQuestionsBySubject(data));
         }
       } catch (err) {
         console.error('Error fetching questions:', err);
@@ -218,6 +289,8 @@ const MockTest = () => {
       }
     });
 
+    const incorrect = attempted - correct;
+
     const marked = Object.values(currentMarked).filter(Boolean).length;
 
     const subjectStats = {};
@@ -254,13 +327,20 @@ const MockTest = () => {
       };
     });
 
+    // Marking scheme:
+    // Correct = +4
+    // Incorrect = -0.25
+    // Not attempted = 0
+    const score = (correct * 4) - (incorrect * 0.25);
+
     return {
       mockId: id,
       total: currentQuestions.length,
       attempted,
       correct,
+      incorrect,
       marked,
-      score: correct * 4,
+      score,
       subjectStats,
 
       review: currentQuestions.map((q) => ({
