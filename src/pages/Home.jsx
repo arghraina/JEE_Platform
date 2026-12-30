@@ -77,8 +77,6 @@ const Home = () => {
         </div>
 
         <div className={styles.headerRight}>
-          <span className={styles.brandTag}>NSS IIT Roorkee</span>
-
           {user ? (
             <div className={styles.accountActions}>
               <Link to="/history" className={styles.historyLink}>
