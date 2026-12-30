@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import styles from './pages css/Home.module.css';
+import Footer from '../components/Footer';
 
 import { getUser, loginUrl, logout } from '../services/auth';
 
@@ -155,6 +156,8 @@ const Home = () => {
 
       <footer className={styles.footer}>
         © {new Date().getFullYear()} NSS IIT Roorkee
+        <br/>
+        Developed by Argh Raina
       </footer>
 
       {showLogin && (
