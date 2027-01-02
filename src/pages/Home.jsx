@@ -24,6 +24,78 @@ const tests = [
     description: 'Evaluate your preparation with the third mock test.',
     color: 'warning',
   },
+  {
+    id: 4,
+    title: 'Mock Test 4',
+    description: 'Continue your JEE preparation with another mock examination.',
+    color: 'primary',
+  },
+  {
+    id: 5,
+    title: 'Mock Test 5',
+    description: 'Challenge yourself with a new JEE practice paper.',
+    color: 'success',
+  },
+  {
+    id: 6,
+    title: 'Mock Test 6',
+    description: 'Evaluate your preparation with another mock test.',
+    color: 'warning',
+  },
+  {
+    id: 7,
+    title: 'Mock Test 7',
+    description: 'Test your understanding across all three subjects.',
+    color: 'primary',
+  },
+  {
+    id: 8,
+    title: 'Mock Test 8',
+    description: 'Take another step towards your JEE goals.',
+    color: 'success',
+  },
+  {
+    id: 9,
+    title: 'Mock Test 9',
+    description: 'Practice and improve your examination strategy.',
+    color: 'warning',
+  },
+  {
+    id: 10,
+    title: 'Mock Test 10',
+    description: 'Challenge yourself with a comprehensive mock test.',
+    color: 'primary',
+  },
+  {
+    id: 11,
+    title: 'Mock Test 11',
+    description: 'Keep improving with another JEE examination.',
+    color: 'success',
+  },
+  {
+    id: 12,
+    title: 'Mock Test 12',
+    description: 'Evaluate your preparation and identify weak areas.',
+    color: 'warning',
+  },
+  {
+    id: 13,
+    title: 'Mock Test 13',
+    description: 'Practice more to strengthen your JEE preparation.',
+    color: 'primary',
+  },
+  {
+    id: 14,
+    title: 'Mock Test 14',
+    description: 'Push your preparation further with another mock test.',
+    color: 'success',
+  },
+  {
+    id: 15,
+    title: 'Mock Test 15',
+    description: 'Take on the final mock examination in this series.',
+    color: 'warning',
+  },
 ];
 
 const Home = () => {
