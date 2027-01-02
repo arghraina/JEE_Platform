@@ -500,6 +500,15 @@ const MockTest = () => {
     }));
   };
 
+  // Remove the selected option or entered value
+  const clearAnswer = (qid) => {
+    setAnswers((prev) => {
+      const next = { ...prev };
+      delete next[qid];
+      return next;
+    });
+  };
+
   // Mark for review
   const toggleMarkReview = (qid) => {
     setMarkedReview((prev) => ({
@@ -676,18 +685,6 @@ const MockTest = () => {
                         Enter your answer up to 2 decimal places.
                       </small>
 
-                      {isAnswered(currentQuestion, answers) && (
-                        <button
-                          type="button"
-                          className="ui-btn clear-answer"
-                          onClick={() =>
-                            handleAnswer(currentQuestion._id, '')
-                          }
-                        >
-                          Clear Answer
-                        </button>
-                      )}
-
                     </div>
 
                   ) : (
@@ -771,6 +768,15 @@ const MockTest = () => {
                       {markedReview[currentQuestion._id]
                         ? 'Unmark Review'
                         : 'Mark for Review'}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="ui-btn clear-answer"
+                      disabled={!isAnswered(currentQuestion, answers)}
+                      onClick={() => clearAnswer(currentQuestion._id)}
+                    >
+                      Clear Selection
                     </button>
 
                     <div className="navigation-buttons">
