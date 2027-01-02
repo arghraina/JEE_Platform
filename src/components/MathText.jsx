@@ -76,7 +76,7 @@ const LATEX_COMMANDS = [
 ];
 
 const COMMAND_PATTERN = new RegExp(
-  `\\\\(?:${LATEX_COMMANDS.join('|')})(?![a-zA-Z])`
+  `\\\\\\\\(?:${LATEX_COMMANDS.join('|')})(?![a-zA-Z])`
 );
 
 // Detect LaTeX commands, mathematical notation and environments.
@@ -101,8 +101,38 @@ const formatChemistry = (text) => {
     .replace(/\\pu\{([^{}]+)\}/g, '$1');
 };
 
+
+// NEW: Automatically convert complicated inline equations
+// into display equations without affecting shorter expressions.
+
+const improveInlineMath = (text) => {
+
+  return text.replace(
+    /(^|[^$])\$([^$\n]+)\$(?!\$)/g,
+    (match, prefix, formula) => {
+
+      const expression = formula.trim();
+
+      const isComplex =
+        /\\(?:frac|dfrac|tfrac|cfrac|int|iint|iiint|sum|prod|sqrt|begin|left|right|overline|underbrace|overbrace)/.test(expression);
+
+      const shouldDisplay =
+        expression.length >= 90 ||
+        (expression.length >= 55 && isComplex);
+
+      if (!shouldDisplay) {
+        return match;
+      }
+
+      return `${prefix}\n\n$$\n${expression}\n$$\n\n`;
+    }
+  );
+};
+
+
 // Prepare mathematical text before rendering.
 const prepareMathText = (value) => {
+
   if (value === null || value === undefined) {
     return '';
   }
@@ -126,6 +156,10 @@ const prepareMathText = (value) => {
     .replace(/\\\(([\s\S]*?)\\\)/g, (_, formula) => `$${formula}$`)
     .replace(/\\\[([\s\S]*?)\\\]/g, (_, formula) => `$$${formula}$$`);
 
+  // NEW: Improve long inline equations before preserving
+  // explicitly formatted mathematical expressions.
+  text = improveInlineMath(text);
+
   // Preserve expressions that already have explicit math delimiters.
   if (/\$\$[\s\S]*?\$\$|\$[^$\n]+\$/.test(text)) {
     return text;
@@ -135,6 +169,7 @@ const prepareMathText = (value) => {
   const lines = text.split('\n');
 
   const formattedLines = lines.map((line) => {
+
     const trimmed = line.trim();
 
     if (!trimmed) {
@@ -161,12 +196,15 @@ const prepareMathText = (value) => {
 
     // Longer mathematical lines are also rendered in display mode.
     return `$$${expression}$$`;
+
   });
 
   return formattedLines.join('\n');
 };
 
+
 const MathText = ({ children, className = '' }) => {
+
   const formattedText = prepareMathText(children);
 
   if (!formattedText) {
@@ -175,14 +213,16 @@ const MathText = ({ children, className = '' }) => {
 
   return (
     <div className={`math-text ${className}`}>
+
       <ReactMarkdown
         remarkPlugins={[remarkMath]}
         rehypePlugins={[
-          [rehypeKatex, { strict: 'ignore' }]
+          [rehypeKatex, { strict: 'ignore' , macros: { '\\frac': '\\dfrac' }}]
         ]}
       >
         {formattedText}
       </ReactMarkdown>
+
     </div>
   );
 };

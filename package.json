@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:backend": "nodemon --legacy-watch --watch server.js --watch server --ext js,json server.js",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"
@@ -17,7 +18,7 @@
     "express": "^5.1.0",
     "express-session": "^1.19.0",
     "jsonwebtoken": "^9.0.3",
-    "katex": "^0.19.4",
+    "katex": "^0.16.47",
     "mongoose": "^8.18.0",
     "nodemon": "^3.1.10",
     "passport": "^0.7.0",

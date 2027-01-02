@@ -7,15 +7,13 @@
   min-width: 0;
 }
 
-/* Remove unnecessary default paragraph spacing */
+/* Paragraph spacing */
 
 .math-text p {
   margin: 0;
   color: inherit;
   line-height: inherit;
 }
-
-/* Multiple paragraphs */
 
 .math-text p + p {
   margin-top: 12px;
@@ -25,23 +23,31 @@
 
 .math-text .katex {
   color: inherit;
-  font-size: 1.08em;
+  font-size: 1.1em;
 }
 
 /* Display equations */
 
 .math-text .katex-display {
   display: block;
+  width: 100%;
   max-width: 100%;
+
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 12px 4px;
-  margin: 12px 0;
+
+  padding: 16px 10px;
+  margin: 16px 0;
+
   text-align: center;
+
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 
 .math-text .katex-display > .katex {
   white-space: nowrap;
+  font-size: 1.08em;
 }
 
 /* Lists */
@@ -56,7 +62,7 @@
   margin: 6px 0;
 }
 
-/* Ensure formulas don't break the layout */
+/* Prevent mathematical content from overflowing */
 
 .math-text .katex-html {
   max-width: 100%;
@@ -66,12 +72,27 @@
 
 .question-math {
   font-size: 1.1rem;
-  line-height: 1.9;
+  line-height: 1.95;
   color: var(--text);
 }
 
 .question-math p {
-  line-height: 1.9;
+  line-height: 1.95;
+}
+
+/* Better readability for complex question equations */
+
+.question-math .katex {
+  font-size: 1.13em;
+}
+
+.question-math .katex-display {
+  margin: 20px 0;
+  padding: 18px 12px;
+}
+
+.question-math .katex-display > .katex {
+  font-size: 1.1em;
 }
 
 /* MCQ options */
@@ -80,27 +101,38 @@
   flex: 1;
   min-width: 0;
   font-size: 0.98rem;
-  line-height: 1.7;
+  line-height: 1.75;
   color: var(--text);
 }
 
 .option-math p {
-  line-height: 1.7;
+  line-height: 1.75;
 }
 
 /* Mobile */
 
 @media (max-width: 600px) {
+
   .question-math {
     font-size: 1rem;
-    line-height: 1.8;
+    line-height: 1.85;
   }
 
-  .math-text .katex {
-    font-size: 1em;
+  .question-math .katex {
+    font-size: 1.08em;
   }
 
   .math-text .katex-display {
-    padding: 10px 2px;
+    padding: 14px 6px;
+    margin: 16px 0;
   }
+
+  .math-text .katex-display > .katex {
+    font-size: 1.02em;
+  }
+
+  .option-math {
+    font-size: 0.96rem;
+  }
+
 }
